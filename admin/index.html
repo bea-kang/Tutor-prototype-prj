@@ -27,6 +27,9 @@ button{cursor:pointer}
 .clock b{font-variant-numeric:tabular-nums;font-size:14px}
 .clock select,.clock button{border:1px solid var(--line);background:var(--bg);border-radius:0;padding:6px 10px;min-height:36px}
 .clock .sp{flex:1}
+.sync{font-size:12px;color:var(--mut);padding:4px 8px;border:1px solid var(--line)}
+.sync.on{color:var(--ink);border-color:var(--ink);font-weight:700}
+.sync.bad{color:#dc3d22;border-color:#dc3d22}
 .tog{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:0;padding:6px 10px;min-height:36px}
 .tog[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
 .tog i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5}
@@ -344,6 +347,7 @@ body{background:var(--soft2)}
     <button id="jump">+30분</button>
     <button id="reset-clock">현재 시각으로</button>
     <span class="sp"></span>
+    <span class="sync" id="sync"></span>
     <button class="tog" id="traffic" aria-pressed="false"><i></i>고객 구매 시뮬레이션</button>
   </div>
 </header>
@@ -502,11 +506,76 @@ function fresh() {
   return { v: 1, dom: 'beauty', view: 'split', traffic: false, rules: { cap: 50, floor: 12, low: 20 }, clock: { base: now, anchor: now, speed: 1 },
     beauty: seedDomain('beauty', now), fashion: seedDomain('fashion', now) };
 }
+/* 공유 데이터(기획전, 타임딜, 재고, 이력, 시계)와 개인 데이터(보는 화면, 장바구니, 알림 신청)를 나눠 저장한다.
+   서버(/api/state)가 있으면 모든 접속자가 공유 데이터를 함께 쓰고, 없으면 이 브라우저에만 저장한다. */
+const KEY_ME = 'mw-timedeal-me-v1';
+const SHARED = ['v','rules','clock','traffic','beauty','fashion'], PERS = ['dom','view','mine','follow','cart'];
+const pick = (o, ks) => { const r = {}; ks.forEach(k => { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; };
+const clone = o => JSON.parse(JSON.stringify(o));
+const ME = Math.random().toString(36).slice(2, 10);
+const SYNC = { mode: 'local', ver: 0, pending: 0, chain: Promise.resolve(), fail: false };
+function migrate(s) { ['beauty','fashion'].forEach(dm => { if (!s[dm].promos) s[dm].promos = mkPromos(dm, s.clock ? s.clock.base : Date.now()); s[dm].deals.forEach(d => d.ev ||= s[dm].promos[0].id); }); return s; }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.beauty && s.fashion) { ['beauty','fashion'].forEach(dm => { if (!s[dm].promos) s[dm].promos = mkPromos(dm, s.clock ? s.clock.base : Date.now()); s[dm].deals.forEach(d => d.ev ||= s[dm].promos[0].id); }); return s; } } catch (e) {}
-  return fresh();
+  let me = {}; try { me = JSON.parse(localStorage.getItem(KEY_ME)) || {}; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.beauty && s.fashion) {
+    if (SYNC.mode === 'shared' && typeof s._ver === 'number' && s._ver > SYNC.ver) SYNC.ver = s._ver;
+    delete s._ver; return migrate(Object.assign({ dom: 'beauty', view: 'split' }, pick(s, PERS), me, pick(s, SHARED))); } } catch (e) {}
+  return Object.assign(fresh(), me);
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(pick(S, SHARED), { _ver: SYNC.ver }))); localStorage.setItem(KEY_ME, JSON.stringify(pick(S, PERS))); } catch (e) {} }
+function apiUrl() { return (document.documentElement.dataset.lock ? '../' : '') + 'api/state'; }
+function adopt(j, pers) { S = migrate(Object.assign({}, j.data, pers || pick(S, PERS))); SYNC.ver = j.ver; save(); }
+/* 변경은 commit(fn)으로만 한다. 공유 모드에서는 서버 버전이 같을 때만 저장되고, 그사이 다른 사람이 바꿨으면 최신 데이터에 fn을 다시 적용한다. */
+function commit(fn) {
+  if (SYNC.mode !== 'shared') { const r = fn(); save(); return Promise.resolve(r); }
+  SYNC.pending++;
+  const run = SYNC.chain.then(() => push(fn, clone(pick(S, PERS)), 0)).finally(() => { SYNC.pending--; });
+  SYNC.chain = run.catch(() => {});
+  return run;
+}
+async function push(fn, pers, tries) {
+  const before = JSON.stringify(pick(S, SHARED));
+  const r = fn(); save();
+  const data = pick(S, SHARED);
+  if (JSON.stringify(data) === before) return r;
+  try {
+    const res = await fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: SYNC.ver, data }) });
+    const j = await res.json();
+    if (j.ok) { SYNC.ver = j.ver; save(); if (SYNC.fail) { SYNC.fail = false; syncBadge(); } return r; }
+    if (j.conflict && j.data && tries < 5) { adopt(j, clone(pers)); return push(fn, pers, tries + 1); }
+    throw new Error(j.error || 'save failed');
+  } catch (e) { if (!SYNC.fail) { SYNC.fail = true; syncBadge(); toast('공유 데이터 저장에 실패했습니다. 네트워크를 확인해 주세요', true); } return r; }
+}
+async function pull() {
+  if (SYNC.mode !== 'shared' || SYNC.pending || document.hidden) return;
+  try {
+    const res = await fetch(apiUrl() + '?since=' + SYNC.ver, { cache: 'no-store' }); const j = await res.json();
+    if (SYNC.pending || !j.data || j.ver === SYNC.ver) return;
+    const ev = $('f-ev').value; adopt(j); fillSkus(); if ([...$('f-ev').options].some(o => o.value === ev)) $('f-ev').value = ev;
+    render(true); tickText();
+  } catch (e) {}
+}
+function syncBadge() {
+  const b = $('sync'); if (!b) return;
+  b.className = 'sync' + (SYNC.mode === 'shared' ? (SYNC.fail ? ' bad' : ' on') : '');
+  b.textContent = SYNC.mode === 'shared' ? (SYNC.fail ? '공유 저장 실패' : '공유 모드') : '이 브라우저에만 저장';
+  b.title = SYNC.mode === 'shared' ? '모든 접속자가 같은 기획전, 타임딜, 재고, 이력, 시계를 봅니다. 장바구니와 알림 신청은 사람마다 따로 저장됩니다' : '서버 저장소가 연결되지 않아 이 브라우저에만 저장됩니다';
+}
+async function initSync() {
+  syncBadge();
+  if (location.protocol === 'file:') return;
+  let j; try { const res = await fetch(apiUrl(), { cache: 'no-store' }); if (!res.ok) return; j = await res.json(); } catch (e) { return; }
+  if (!j || !j.enabled) return;
+  SYNC.mode = 'shared';
+  if (j.data) adopt(j);
+  else { const pers = pick(S, PERS); S = Object.assign(fresh(), pers); SYNC.ver = 0;
+    try { const r2 = await fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: 0, data: pick(S, SHARED) }) }); const k = await r2.json();
+      if (k.ok) SYNC.ver = k.ver; else if (k.conflict && k.data) adopt(k, pers); } catch (e) {}
+    save(); }
+  syncBadge(); fillSkus(); render(true); tickText();
+  setInterval(pull, 2000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+}
 function cur() { return S[S.dom]; }
 
 function status(d, now) {
@@ -730,7 +799,8 @@ function render(force) {
   $('main').className = S.view === 'split' ? 'split' : S.view === 'store' ? 'only' : '';
   $('admin').classList.toggle('hidden', S.view === 'store');
   $('store').classList.toggle('hidden', S.view === 'admin');
-  $('traffic').setAttribute('aria-pressed', S.traffic);
+  $('traffic').setAttribute('aria-pressed', !!S.traffic);
+  $('traffic').title = S.traffic && SYNC.mode === 'shared' && S.traffic !== ME ? '다른 운영자 화면에서 실행 중입니다. 누르면 멈춥니다' : '';
   $('speed').value = String(S.clock.speed);
   if (S.view !== 'store') renderAdmin();
   if (S.view !== 'admin') renderStore();
@@ -741,11 +811,19 @@ function tickText() {
   document.querySelectorAll('[data-cd]').forEach(el => { el.textContent = cdText(Number(el.dataset.cd) - now, el.dataset.k); });
   document.querySelectorAll('[data-tiles]').forEach(el => { el.innerHTML = tilesHTML(Number(el.dataset.tiles) - now); });
 }
+const RANK = { '': -1, wait: 0, live: 1, low: 2, out: 3, end: 3, stop: 4 };
+function moves(d, s, back) { return s !== d.last && (back || SYNC.mode !== 'shared' || RANK[s] > (RANK[d.last] ?? -1)); }
 function transitions() {
+  if (SYNC.pending) return;
+  const now = clockNow();
+  if (!['beauty','fashion'].some(dom => S[dom].deals.some(d => moves(d, status(d, now))))) return;
+  commit(() => transitionsCore());
+}
+function transitionsCore(back) {
   const now = clockNow(); let ch = false;
   ['beauty','fashion'].forEach(dom => S[dom].deals.forEach(d => {
     const s = status(d, now);
-    if (s !== d.last) {
+    if (moves(d, s, back)) {
       if (MSG[s]) {
         let t = now;
         if (s === 'live' && d.last === 'wait') t = d.start;
@@ -756,10 +834,14 @@ function transitions() {
       d.last = s; ch = true;
     }
   }));
-  if (ch) save();
+  return ch;
 }
 function pois(l) { let L = Math.exp(-l), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }
 function traffic() {
+  if (!S.traffic || SYNC.pending || (SYNC.mode === 'shared' && S.traffic !== ME)) return;
+  commit(() => trafficCore());
+}
+function trafficCore() {
   if (!S.traffic) return;
   const now = clockNow(); let ch = false;
   ['beauty','fashion'].forEach(dom => S[dom].deals.forEach(d => {
@@ -770,7 +852,7 @@ function traffic() {
     const k = Math.min(pois(lam), d.qty - d.sold);
     if (k > 0) { d.sold += k; ch = true; }
   }));
-  if (ch) { save(); transitions(); }
+  if (ch) transitionsCore();
 }
 function toast(msg, red) { const t = $('toast'); t.textContent = msg; t.className = 'toast on' + (red ? ' r' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = 'toast', 2400); }
 
@@ -785,34 +867,42 @@ function start() {
   fillSkus(); resetTimes(); transitions(); render(true); tickText(); setHash();
 
   $('dom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.dom = b.dataset.d; editing = null; pdp = null; cartView = false; save(); fillSkus(); render(true); });
+  initSync();
   $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; save(); setHash(); render(true); });
   window.addEventListener('hashchange', () => { if (LOCK) return; const h = location.hash.slice(1); if (['split','admin','store'].includes(h)) { S.view = h; render(true); } });
-  $('speed').addEventListener('change', e => { rebase(Number(e.target.value)); save(); });
-  $('jump').addEventListener('click', () => { rebase(); S.clock.base += 30*MIN; save(); transitions(); render(); tickText(); toast('시뮬레이션 시각을 30분 앞으로 옮겼습니다'); });
-  $('reset-clock').addEventListener('click', () => { S.clock = { base: Date.now(), anchor: Date.now(), speed: 1 }; save(); transitions(); render(true); tickText(); });
-  $('traffic').addEventListener('click', () => { S.traffic = !S.traffic; save(); render(true); toast(S.traffic ? '가상 고객 구매를 시작합니다. 시계를 빠르게 하면 소진이 빨라집니다' : '가상 고객 구매를 멈췄습니다'); });
+  $('speed').addEventListener('change', e => { const v = Number(e.target.value); commit(() => { rebase(v); }).then(() => { render(true); tickText(); }); });
+  $('jump').addEventListener('click', () => { commit(() => { rebase(); S.clock.base += 30*MIN; transitionsCore(); }).then(() => { render(); tickText(); toast('시뮬레이션 시각을 30분 앞으로 옮겼습니다'); }); });
+  $('reset-clock').addEventListener('click', () => { commit(() => { S.clock = { base: Date.now(), anchor: Date.now(), speed: 1 }; transitionsCore(true); }).then(() => { render(true); tickText(); }); });
+  $('traffic').addEventListener('click', () => { commit(() => { S.traffic = S.traffic ? false : ME; return !!S.traffic; }).then(on => { render(true); toast(on ? '가상 고객 구매를 시작합니다. 시계를 빠르게 하면 소진이 빨라집니다' : '가상 고객 구매를 멈췄습니다'); }); });
   ['f-ev','f-sku','f-disc','f-qty','f-start','f-end'].forEach(id => $(id).addEventListener('input', () => { $('ferr').textContent = ''; renderForm(); }));
   $('now-start').addEventListener('click', () => { const s = fromInput($('f-start').value), e = fromInput($('f-end').value); const n = Math.ceil(clockNow() / MIN) * MIN; const dur = e > s ? e - s : 3*HR; $('f-start').value = toInput(n); $('f-end').value = toInput(n + dur); renderForm(); });
   $('form').addEventListener('submit', e => {
     e.preventDefault();
     const dom = S.dom, f = formVal(), now = clockNow(), cs = checks(dom, f, now), bad = cs.filter(c => !c.ok);
     if (bad.length) {
-      addLog(dom, { id: '등록 거절', sku: f.sku }, '등록 거절: ' + bad.map(b => b.t).join(', '), 'r');
-      save(); render(true);
       $('ferr').textContent = `불가 항목 ${bad.length}건으로 등록되지 않았습니다`;
-      toast('운영 규칙 불가 항목이 있어 등록할 수 없습니다', true); return;
+      toast('운영 규칙 불가 항목이 있어 등록할 수 없습니다', true);
+      commit(() => { addLog(dom, { id: '등록 거절', sku: f.sku }, '등록 거절: ' + bad.map(b => b.t).join(', '), 'r'); }).then(() => render(true)); return;
     }
-    const C = cur(), d = { id: 'TD-' + (C.seq++), ev: f.ev, sku: f.sku, disc: f.disc, qty: f.qty, sold: 0, start: f.start, end: f.end, stopped: false, last: 'wait' };
-    C.deals.push(d);
-    addLog(dom, d, `등록 완료 (${d.ev}, 할인 ${d.disc}%, ${num(d.qty)}개)`);
-    save(); transitions(); render(true);
     $('ferr').textContent = '';
-    toast(`${d.id} 등록 완료. ${d.ev} ${promoOf(dom, d.ev).name} 페이지에 ${status(d, clockNow()) === 'wait' ? fmt(d.start) + ' 오픈' : '바로 노출됩니다'}`);
+    commit(() => {
+      const C = S[dom], again = checks(dom, f, clockNow()).filter(c => !c.ok);
+      if (again.length) { addLog(dom, { id: '등록 거절', sku: f.sku }, '등록 거절: ' + again.map(b => b.t).join(', '), 'r'); return { bad: again }; }
+      const d = { id: 'TD-' + (C.seq++), ev: f.ev, sku: f.sku, disc: f.disc, qty: f.qty, sold: 0, start: f.start, end: f.end, stopped: false, last: 'wait' };
+      C.deals.push(d);
+      addLog(dom, d, `등록 완료 (${d.ev}, 할인 ${d.disc}%, ${num(d.qty)}개)`);
+      transitionsCore();
+      return { d };
+    }).then(r => {
+      render(true);
+      if (r.bad) { $('ferr').textContent = `방금 다른 운영자의 변경으로 불가 항목 ${r.bad.length}건이 생겨 등록되지 않았습니다`; toast(r.bad[0].t, true); return; }
+      const d = r.d; toast(`${d.id} 등록 완료. ${d.ev} ${promoOf(dom, d.ev).name} 페이지에 ${status(d, clockNow()) === 'wait' ? fmt(d.start) + ' 오픈' : '바로 노출됩니다'}`);
+    });
   });
   ['r-cap','r-floor','r-low'].forEach(id => $(id).addEventListener('change', () => {
     const v = { cap: Number($('r-cap').value), floor: Number($('r-floor').value), low: Number($('r-low').value) };
     if (!(v.cap > 0 && v.cap <= 90 && v.low > 0 && v.low < 100 && v.floor > -50 && v.floor < 90)) { toast('규칙 값을 확인해 주세요', true); render(true); return; }
-    S.rules = v; addLog(S.dom, null, `운영 규칙 변경: 할인 상한 ${v.cap}%, 공헌이익률 하한 ${v.floor}%, 품절 임박 ${v.low}%`); save(); render(true);
+    const dom = S.dom; commit(() => { S.rules = v; addLog(dom, null, `운영 규칙 변경: 할인 상한 ${v.cap}%, 공헌이익률 하한 ${v.floor}%, 품절 임박 ${v.low}%`); transitionsCore(true); }).then(() => render(true));
   }));
   $('rows').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -820,13 +910,17 @@ function start() {
     if (b.dataset.edit) { editing = b.dataset.edit; render(true); const i = $('q-' + editing); if (i) i.focus(); return; }
     if (b.dataset.cancel) { editing = null; render(true); return; }
     if (b.dataset.save) {
-      const d = C.deals.find(x => x.id === b.dataset.save), it = item(S.dom, d.sku), v = Math.floor(Number($('q-' + d.id).value));
-      if (!(v >= Math.max(1, d.sold))) { toast(`이미 ${num(d.sold)}개가 판매되어 그보다 적게 줄일 수 없습니다`, true); return; }
+      const dom = S.dom, id = b.dataset.save, d0 = C.deals.find(x => x.id === id), it = item(dom, d0.sku), v = Math.floor(Number($('q-' + id).value));
+      if (!(v >= Math.max(1, d0.sold))) { toast(`이미 ${num(d0.sold)}개가 판매되어 그보다 적게 줄일 수 없습니다`, true); return; }
       if (v > it.stock) { toast(`가용재고 ${num(it.stock)}개를 넘을 수 없습니다`, true); return; }
-      const old = d.qty; d.qty = v; editing = null;
-      addLog(S.dom, d, `배정 수량 변경 ${num(old)} → ${num(v)}개`); save(); transitions(); render(true); toast('배정 수량을 변경했습니다. 고객 화면에 바로 반영됩니다'); return;
+      editing = null;
+      commit(() => { const d = S[dom].deals.find(x => x.id === id); if (!d || v < d.sold) return d ? d.sold : -1; const old = d.qty; d.qty = v;
+        addLog(dom, d, `배정 수량 변경 ${num(old)} → ${num(v)}개`); transitionsCore(true); return 0; })
+        .then(r => { render(true); r ? toast(r > 0 ? `그사이 ${num(r)}개가 판매되어 ${num(v)}개로 줄일 수 없습니다` : '타임딜을 찾을 수 없습니다', true) : toast('배정 수량을 변경했습니다. 고객 화면에 바로 반영됩니다'); }); return;
     }
-    if (b.dataset.stop) { const d = C.deals.find(x => x.id === b.dataset.stop); d.stopped = true; d.last = 'stop'; addLog(S.dom, d, '운영자 수동 중지', 'r'); save(); render(true); toast(`${d.id} 중지, 고객 화면에서 내렸습니다`); }
+    if (b.dataset.stop) { const dom = S.dom, id = b.dataset.stop;
+      commit(() => { const d = S[dom].deals.find(x => x.id === id); if (!d || d.stopped) return; d.stopped = true; d.last = 'stop'; addLog(dom, d, '운영자 수동 중지', 'r'); })
+        .then(() => { render(true); toast(`${id} 중지, 고객 화면에서 내렸습니다`); }); }
   });
   $('store').addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { storeTab = t.dataset.tab; render(true); return; }
@@ -835,17 +929,20 @@ function start() {
     if (e.target.closest('[data-back-cart]')) { cartView = false; pdp = cartFrom; cartFrom = null; render(true); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { S = load(); const c = cartList(); c.splice(c.indexOf(rm.dataset.rm), 1); save(); render(true); toast('장바구니에서 삭제했습니다'); return; }
     if (e.target.closest('[data-checkout]')) {
-      S = load(); const now = clockNow(), c = cartList(), done = [], fail = [];
-      c.slice().forEach(id => { const d = cur().deals.find(x => x.id === id); if (!d) { c.splice(c.indexOf(id), 1); return; }
-        if (isOpen(status(d, now)) && d.sold < d.qty) { d.sold += 1; done.push(d); c.splice(c.indexOf(id), 1); } else fail.push(d); });
-      save(); transitions(); render(true);
-      toast(!done.length ? '품절 또는 종료되어 구매하지 못했습니다' : fail.length ? `${num(done.length)}개 구매 완료. ${num(fail.length)}개는 품절 또는 종료되어 장바구니에 남았습니다` : `${num(done.length)}개 구매 완료. 타임딜 수량이 차감되었습니다`, !done.length);
+      S = load();
+      commit(() => { const now = clockNow(), c = cartList(), done = [], fail = [];
+        c.slice().forEach(id => { const d = cur().deals.find(x => x.id === id); if (!d) { c.splice(c.indexOf(id), 1); return; }
+          if (isOpen(status(d, now)) && d.sold < d.qty) { d.sold += 1; done.push(d); c.splice(c.indexOf(id), 1); } else fail.push(d); });
+        transitionsCore(); return { done, fail };
+      }).then(({ done, fail }) => { render(true);
+      toast(!done.length ? '품절 또는 종료되어 구매하지 못했습니다' : fail.length ? `${num(done.length)}개 구매 완료. ${num(fail.length)}개는 품절 또는 종료되어 장바구니에 남았습니다` : `${num(done.length)}개 구매 완료. 타임딜 수량이 차감되었습니다`, !done.length); });
       return; }
-    if (e.target.closest('[data-follow]')) { S = load(); S.follow ||= {}; const on = !S.follow[S.dom]; S.follow[S.dom] = on; S[S.dom].followers = Math.max(0, (S[S.dom].followers || 0) + (on ? 1 : -1)); save(); render(true); toast(on ? '다음 타임딜이 열리면 알려 드릴게요' : '다음 타임딜 알림을 껐습니다'); return; }
+    if (e.target.closest('[data-follow]')) { S = load(); commit(() => { S.follow ||= {}; const on = !S.follow[S.dom]; S.follow[S.dom] = on; S[S.dom].followers = Math.max(0, (S[S.dom].followers || 0) + (on ? 1 : -1)); return on; }).then(on => { render(true); toast(on ? '다음 타임딜이 열리면 알려 드릴게요' : '다음 타임딜 알림을 껐습니다'); }); return; }
     const n = e.target.closest('[data-notify]');
-    if (n) { S = load(); const d = cur().deals.find(x => x.id === n.dataset.notify); if (!d) return; const k = S.dom + d.id, m = mine(), on = m.includes(k);
-      if (on) { m.splice(m.indexOf(k), 1); d.notify = Math.max(0, (d.notify || 0) - 1); } else { m.push(k); d.notify = (d.notify || 0) + 1; }
-      save(); render(true); toast(on ? '오픈 알림 신청을 취소했습니다' : `${fmt(d.start)} 오픈하면 알려 드릴게요`); return; }
+    if (n) { S = load(); const id = n.dataset.notify;
+      commit(() => { const d = cur().deals.find(x => x.id === id); if (!d) return null; const k = S.dom + d.id, m = mine(), on = m.includes(k);
+        if (on) { m.splice(m.indexOf(k), 1); d.notify = Math.max(0, (d.notify || 0) - 1); } else { m.push(k); d.notify = (d.notify || 0) + 1; }
+        return { on, start: d.start }; }).then(r => { render(true); if (r) toast(r.on ? '오픈 알림 신청을 취소했습니다' : `${fmt(r.start)} 오픈하면 알려 드릴게요`); }); return; }
     if (e.target.closest('[data-back]')) { pdp = null; render(true); return; }
     const g = e.target.closest('[data-pdp-deal],[data-pdp-sku]'); if (!g) return;
     pdp = g.dataset.pdpDeal ? { deal: g.dataset.pdpDeal } : { sku: g.dataset.pdpSku }; render(true);
@@ -877,11 +974,11 @@ function start() {
   window.addEventListener('scroll', checkNs, { passive: true });
   $('nsheet').addEventListener('click', e => { if (e.target.id === 'nsheet') closeNs(); });
   $('ns-no').addEventListener('click', closeNs);
-  $('ns-ok').addEventListener('click', () => { closeNs(); S = load(); S.follow ||= {}; S.follow[S.dom] = true; S[S.dom].followers = (S[S.dom].followers || 0) + 1; save(); render(true); toast('다음 타임딜이 열리면 알려 드릴게요'); });
+  $('ns-ok').addEventListener('click', () => { closeNs(); S = load(); commit(() => { S.follow ||= {}; if (S.follow[S.dom]) return; S.follow[S.dom] = true; S[S.dom].followers = (S[S.dom].followers || 0) + 1; }).then(() => { render(true); toast('다음 타임딜이 열리면 알려 드릴게요'); }); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('nsheet').hidden) closeNs(); });
   $('sheet-cart').addEventListener('click', () => toCart(false));
-  $('reseed').addEventListener('click', () => { const n = clockNow(); S[S.dom] = seedDomain(S.dom, n); editing = null; save(); render(true); toast('예시 데이터로 초기화했습니다'); });
-  window.addEventListener('storage', e => { if (e.key === KEY) { const v = S.view; S = load(); S.view = v; render(true); } });
+  $('reseed').addEventListener('click', () => { const dom = S.dom; editing = null; commit(() => { S[dom] = seedDomain(dom, clockNow()); }).then(() => { fillSkus(); render(true); toast('예시 데이터로 초기화했습니다'); }); });
+  window.addEventListener('storage', e => { if (e.key === KEY && !SYNC.pending) { const v = S.view, dm = S.dom; S = load(); S.view = v; S.dom = dm; render(true); } });
   let k = 0;
   setInterval(() => { tickText(); transitions(); if (++k % 2 === 0) traffic(); render(); }, 500);
 }
