@@ -46,6 +46,7 @@ h3{font-size:14px;margin:0 0 10px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--soft);border-radius:0;padding:12px 14px}
 .kpi span{display:block;font-size:12px;color:var(--mut)}
+.kpi small{display:block;margin-top:2px}
 .kpi b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .kpi.a b{color:var(--acc)}
 label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:600}
@@ -269,6 +270,39 @@ body{background:var(--soft2)}
 .bn-t .cd span{font-size:18px;min-width:38px;padding:4px 6px}
 .bn-t .cd em{font-size:15px}
 .bn-t .cd .dd{min-width:0;padding:4px 10px}
+/* next-deal notify banner */
+.nb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:10px 10px 0;padding:14px 14px;border-radius:8px;
+  background:color-mix(in srgb,var(--acc) 12%,color-mix(in srgb,var(--bg) 62%,transparent));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 6%,transparent)}
+.nb-ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff}
+.nb-ic svg{width:19px;height:19px}
+.nb-t b{display:block;font-size:14px}
+.nb-t span{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.4}
+.nb-btn{border:0;border-radius:6px;min-height:38px;padding:0 14px;font-weight:800;font-size:13px;background:var(--acc);color:#fff;white-space:nowrap;cursor:pointer}
+.nb.on .nb-btn{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.nb.on .nb-ic{background:color-mix(in srgb,var(--acc) 18%,var(--bg));color:var(--acc)}
+/* cart */
+.cartbtn{position:relative;border:0;background:none;padding:0;color:inherit;display:flex;cursor:pointer}
+.cartbtn i{position:absolute;right:-7px;top:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--acc);color:#fff;font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center}
+.ci{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px}
+.ci .pic{width:84px}
+.ci .gt{margin:0 0 4px}
+.ci .pr{gap:5px}.ci .pr .d,.ci .pr .s{font-size:15px}.ci .pr del{font-size:12px}
+.ci-q{font-size:12px;color:var(--mut);margin-top:2px}
+.ct{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 8px;border-radius:4px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:12px;font-weight:700}
+.ct .ct-t{color:var(--acc);font-variant-numeric:tabular-nums}
+.ct .lo{color:var(--acc)}
+.ct.off{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--mut)}
+.ci.off .pic,.ci.off .ci-b .pr{opacity:.5}
+.ci-x{border:0;background:none;padding:2px;color:var(--mut);cursor:pointer;display:flex}
+.ci-x svg{width:18px;height:18px}
+.cart-top .cdl{margin-bottom:8px}
+.cart-top .cd span{font-size:20px;min-width:44px}
+.sum{font-size:14px}.sum dd{text-align:right;font-variant-numeric:tabular-nums}
+.sum div{grid-template-columns:1fr auto}
+.sum .tot{padding-top:8px;border-top:1px solid var(--line);font-weight:800}
+.cart-empty{text-align:center;padding:34px 18px}
+.cart-empty p{color:var(--mut);font-size:13px;margin:6px 0 14px}
 /* notify */
 .cd .dd{min-width:0;padding:6px 12px}
 .phone .buy.ntf{background:transparent;border:1px solid var(--acc);color:var(--acc)}
@@ -350,7 +384,7 @@ body{background:var(--soft2)}
 
   <section id="store" class="store-wrap" aria-label="고객 화면"></section>
 </main>
-<div class="sheet-bg" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h"><i class="grab"></i><h2 id="sheet-h">이 상품을 구매할까요?</h2><div id="sheet-body"></div><div class="sb"><button class="btn ghost" data-close="1">닫기</button><button class="btn acc" id="sheet-ok">구매하기</button></div></div></div>
+<div class="sheet-bg" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h"><i class="grab"></i><h2 id="sheet-h">옵션을 확인해 주세요</h2><div id="sheet-body"></div><div class="sb"><button class="btn ghost" id="sheet-cart">장바구니 담기</button><button class="btn acc" id="sheet-ok">구매하기</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -517,8 +551,8 @@ function renderAdmin() {
   const dom = S.dom, now = clockNow(), C = cur();
   let q = 0, net = 0, cm = 0, open = 0;
   C.deals.forEach(d => { const it = item(dom, d.sku), u = unit(it, d.disc); q += d.sold; net += d.sold * u.sale; cm += d.sold * u.cm; if (isOpen(status(d, now))) open++; });
-  $('kpis').innerHTML = [['진행 중인 타임딜', open + '건', 1], ['판매 수량', num(q) + '개'], ['실판매금액', won(net)], ['공헌이익률', net ? (cm / net * 100).toFixed(1) + '%' : '-']]
-    .map(([a, b, x]) => `<div class="kpi${x ? ' a' : ''}"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('kpis').innerHTML = [['진행 중인 타임딜', open + '건', 1, `다음 타임딜 알림 신청 ${num(C.followers || 0)}명`], ['판매 수량', num(q) + '개'], ['실판매금액', won(net)], ['공헌이익률', net ? (cm / net * 100).toFixed(1) + '%' : '-']]
+    .map(([a, b, x, sub]) => `<div class="kpi${x ? ' a' : ''}"><span>${a}</span><b>${b}</b>${sub ? `<small class="mark">${sub}</small>` : ''}</div>`).join('');
   const order = { live: 0, low: 0, wait: 1, out: 2, end: 2, stop: 2 };
   const ds = [...C.deals].sort((a, b) => order[status(a, now)] - order[status(b, now)] || b.start - a.start);
   $('rows').innerHTML = ds.length ? ds.map(d => {
@@ -545,18 +579,53 @@ function renderAdmin() {
 const PHOTO = new Set(['toner','cream','serum','tube','cushion','tint','gel','mask','sweat','coat','pad','knit','denim','fleece']);
 function art(k) { const svg = `<svg viewBox="0 0 120 120" aria-hidden="true">${ART[k] || ''}</svg>`; return PHOTO.has(k) ? `<img class="ph" src="${(document.documentElement.dataset.lock ? '../' : '')}img/p-${k}.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.f))" data-f='${svg}'>` : svg; }
 let storeTab = 'open', sheetId = null, pdp = null;
-const seenWait = new Set();
+const seenWait = new Set(), known = new Set(), ready = {};
+const following = () => !!(S.follow && S.follow[S.dom]);
+let cartView = false, cartFrom = null;
+const cartList = () => { S.cart ||= {}; return (S.cart[S.dom] ||= []); };
+const cartBtn = () => { const n = (S.cart && S.cart[S.dom] || []).length; return `<button class="cartbtn" data-cart aria-label="장바구니 ${n}개">${ICO.cart}${n ? `<i>${n}</i>` : ''}</button>`; };
+function cartHTML(dom, now, B) {
+  const rows = cartList().map(id => { const d = cur().deals.find(x => x.id === id); if (!d) return null; const it = item(dom, d.sku); return it && { d, it, s: status(d, now), u: unit(it, d.disc) }; }).filter(Boolean);
+  const ok = rows.filter(r => isOpen(r.s));
+  const sumP = ok.reduce((a, r) => a + r.it.price, 0), sumS = ok.reduce((a, r) => a + r.u.sale, 0);
+  const firstEnd = ok.length ? Math.min(...ok.map(r => r.d.end)) : null;
+  const line = ({ d, it, s, u }) => {
+    const rem = Math.max(0, d.qty - d.sold);
+    const st = isOpen(s) ? `<div class="ct"><span class="ct-t" data-cd="${d.end}" data-k="end">${cdText(d.end - now, 'end')}</span><span class="${s === 'low' ? 'lo' : ''}">${num(rem)}개 남음</span></div>`
+      : s === 'wait' ? `<div class="ct"><span class="ct-t" data-cd="${d.start}" data-k="open">${cdText(d.start - now, 'open')}</span></div>`
+      : `<div class="ct off">${s === 'out' ? '품절되어 구매할 수 없어요' : '타임딜이 종료되어 구매할 수 없어요'}</div>`;
+    return `<section class="pd ci${isOpen(s) ? '' : ' off'}"><div class="pic">${art(it.art)}</div><div class="ci-b"><div class="gt">${esc(it.name)} ${esc(it.opt)}</div>
+      <div class="pr"><span class="d">${d.disc}%</span><span class="s">${won(u.sale)}</span><del>${won(it.price)}</del></div><div class="ci-q">수량 1개</div>${st}</div>
+      <button class="ci-x" data-rm="${d.id}" aria-label="${esc(it.name)} 삭제">${ICO.x}</button></section>`;
+  };
+  const head = `<div class="sh"><button class="back" data-back-cart aria-label="뒤로">${ICO.back}</button><b>장바구니</b><div class="ic"></div></div>`;
+  if (!rows.length) return head + `<section class="pd cart-empty"><b>장바구니가 비어 있어요</b><p>한정 수량 타임딜을 담아 보세요</p><button class="buy a" data-back-cart>타임딜 보러 가기</button></section>`;
+  return head + (firstEnd ? `<section class="pd cart-top"><div class="cdl">타임딜 가격은 종료 시각까지만 적용돼요. 가장 먼저 끝나는 상품까지</div><div class="cd" data-tiles="${firstEnd}">${tilesHTML(firstEnd - now)}</div></section>` : '')
+    + rows.map(line).join('')
+    + `<section class="pd"><dl class="pd-info sum"><div><dt>상품 금액</dt><dd>${won(sumP)}</dd></div><div><dt>타임딜 할인</dt><dd>-${won(sumP - sumS)}</dd></div><div class="tot"><dt>결제 예정 금액</dt><dd>${won(sumS)}</dd></div></dl>
+      <p class="mark">교육용 화면으로 실제 결제는 일어나지 않고 타임딜 수량만 차감됩니다.</p></section>
+      <div class="pd-bar"><div><small>총 ${num(ok.length)}개</small><b>${won(sumS)}</b></div><button class="buy a" data-checkout ${ok.length ? '' : 'disabled'}>${ok.length ? `${num(ok.length)}개 구매하기` : '구매할 수 있는 상품이 없어요'}</button></div>`;
+}
 const mine = () => (S.mine ||= []);
 const notifyBtn = d => mine().includes(S.dom + d.id) ? `<button class="buy on" data-notify="${d.id}" aria-pressed="true">알림 신청 완료</button>` : `<button class="buy ntf" data-notify="${d.id}" aria-pressed="false">오픈 알림 받기</button>`;
 const ASSET = () => document.documentElement.dataset.lock ? '../' : '';
-const ICO = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="검색"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>', cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="장바구니"><path d="M5 7h14l-1.5 11h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' };
+const ICO = { x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="검색"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>', cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="장바구니"><path d="M5 7h14l-1.5 11h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' };
 function tilesHTML(t) { if (t >= DAYMS) return `<span class="dd">${Math.floor(t / DAYMS)}일 후</span>`; const x = Math.max(0, Math.floor(t / 1000)); return [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => `<span>${pad(v)}</span>`).join('<em>:</em>'); }
 function renderStore() {
   const dom = S.dom, now = clockNow(), C = cur(), B = P[dom];
   const withS = C.deals.map(d => ({ d, s: status(d, now), it: item(dom, d.sku) }));
   const opened = [];
-  withS.forEach(({ d, s, it }) => { const k = dom + d.id; if (s === 'wait') seenWait.add(k); else if (seenWait.has(k)) { seenWait.delete(k); if (isOpen(s) && mine().includes(k)) opened.push(it); } });
+  const fresh = [];
+  withS.forEach(({ d, s, it }) => { const k = dom + d.id;
+    if (!known.has(k)) { known.add(k); if (ready[dom] && following() && (isOpen(s) || s === 'wait')) fresh.push([it, s]); }
+    if (s === 'wait') seenWait.add(k); else if (seenWait.has(k)) { seenWait.delete(k); if (isOpen(s) && (mine().includes(k) || following())) opened.push(it); } });
+  ready[dom] = true;
   if (opened.length) setTimeout(() => toast(`알림 신청한 타임딜이 오픈했어요. ${opened[0].name} ${opened[0].opt}`), 0);
+  else if (fresh.length) setTimeout(() => toast(`새 타임딜이 ${fresh[0][1] === 'wait' ? '오픈 예정으로 ' : ''}등록됐어요. ${fresh[0][0].name} ${fresh[0][0].opt}`), S.view === 'split' ? 2600 : 0);
+  const fol = following();
+  const nbBanner = `<div class="nb${fol ? ' on' : ''}"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+    <div class="nb-t"><b>${fol ? '다음 타임딜 알림을 신청했어요' : '다음 타임딜 알림 받기'}</b><span>${fol ? '새 타임딜이 등록되거나 오픈하면 바로 알려 드려요' : '새 한정 수량 타임딜이 열리면 가장 먼저 알려 드려요'}</span></div>
+    <button class="nb-btn" data-follow aria-pressed="${fol}">${fol ? '신청 완료' : '알림 받기'}</button></div>`;
   const open = withS.filter(x => isOpen(x.s)).sort((a, b) => a.d.end - b.d.end);
   const wait = withS.filter(x => x.s === 'wait').sort((a, b) => a.d.start - b.d.start);
   const done = withS.filter(x => ['out','end','stop'].includes(x.s)).sort((a, b) => b.d.end - a.d.end).slice(0, 6);
@@ -580,15 +649,17 @@ function renderStore() {
   const rest = B.items.filter(r => !dealSkus.has(r[0]) && r[5] > 0 && !seen.has(r[1]) && seen.add(r[1])).slice(0, 4);
   const tabs = [['open', '진행 중', open.length], ['wait', '오픈 예정', wait.length], ['done', '종료', done.length]];
   const emptyMsg = { open: '지금 진행 중인 타임딜이 없습니다', wait: '오픈 예정인 타임딜이 없습니다', done: '종료된 타임딜이 없습니다' }[storeTab];
+  if (cartView) { $('store').innerHTML = `<div class="phone pdp" style="--acc:${B.color}">${cartHTML(dom, now, B)}</div>`; return; }
   if (pdp) { const v = pdpHTML(dom, now, B); if (v) { $('store').innerHTML = `<div class="phone pdp" style="--acc:${B.color}">${v}</div>`; return; } pdp = null; }
   const cdBlock = `${nextEnd ? `<div class="cdl">가장 먼저 끝나는 딜까지</div><div class="cd" data-tiles="${nextEnd}">${tilesHTML(nextEnd - now)}</div>` : nextOpen ? `<div class="cdl">다음 타임딜 오픈까지</div><div class="cd" data-tiles="${nextOpen}">${tilesHTML(nextOpen - now)}</div>` : '<div class="cdl">다음 타임딜을 준비하고 있습니다</div>'}`;
   const banner = B.img ? `<div class="bn"><img src="${ASSET()}${B.img}" alt="" onerror="this.parentNode.classList.add('noimg')"><div class="bn-t"><small>${esc(B.banner)}</small><b>오늘의 한정 수량 타임딜</b>${cdBlock}</div></div>` : '';
   $('store').innerHTML = `<div class="phone" style="--acc:${B.color}">
-    <div class="sh"><b>${esc(B.brand)}</b><div class="ic">${ICO.search}${ICO.cart}</div></div>
+    <div class="sh"><b>${esc(B.brand)}</b><div class="ic">${ICO.search}${cartBtn()}</div></div>
     ${banner}
     ${B.img ? '' : `<div class="hero"><small>${esc(B.banner)}</small><h1>오늘의 한정 수량 타임딜</h1>${cdBlock}<p>${esc(B.sub)}</p></div>`}
     <div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" data-tab="${k}" aria-selected="${storeTab === k}">${l} <b>${n}</b></button>`).join('')}</div>
     <div class="gs">${list.length ? `<div class="gg">${list.map(card).join('')}</div>` : `<p class="empty">${emptyMsg}</p>`}</div>
+    ${nbBanner}
     <div class="gs"><h2>기획전 상품</h2><div class="gg">${rest.map(r => `<div class="gc" data-pdp-sku="${r[0]}" tabindex="0" role="link" aria-label="${esc(r[1])} 상세 보기"><div class="pic">${art(r[6])}</div><div class="gt">${esc(r[1])}</div><div class="pr"><span class="s">${won(r[3])}</span></div></div>`).join('')}</div></div>
     <div class="foot">교육용 레퍼런스 프로토타입입니다. 가상 브랜드이며 구매는 수량만 차감하고 실제 결제는 일어나지 않습니다.</div>
   </div>`;
@@ -613,7 +684,7 @@ function pdpHTML(dom, now, B) {
   const ship = (d ? u.sale : it.price) >= 30000 ? '무료배송' : '30,000원 이상 구매 시 무료배송';
   const btn = !d ? `<button class="buy" disabled>타임딜 상품만 구매 체험 가능</button>`
     : isOpen(s) ? `<button class="buy a" data-buy="${d.id}">구매하기</button>` : s === 'wait' ? notifyBtn(d) : `<button class="buy" disabled>${s === 'out' ? '품절' : '종료'}</button>`;
-  return `<div class="sh"><button class="back" data-back aria-label="목록으로">${ICO.back}</button><b>${esc(B.brand)}</b><div class="ic">${ICO.cart}</div></div>
+  return `<div class="sh"><button class="back" data-back aria-label="목록으로">${ICO.back}</button><b>${esc(B.brand)}</b><div class="ic">${cartBtn()}</div></div>
     <div class="pic pd-pic">${art(it.art)}${ov}</div>
     <section class="pd"><div class="pd-brand">${esc(B.brand)}</div><h1 class="pd-name">${esc(it.name)} ${esc(it.opt)}</h1>${price}</section>
     ${deal}
@@ -626,12 +697,12 @@ function openSheet(id) {
   const it = item(S.dom, d.sku), u = unit(it, d.disc), rem = d.qty - d.sold;
   sheetId = id; $('sheet').style.setProperty('--acc', P[S.dom].color);
   $('sheet-body').innerHTML = `<div class="sr"><div class="pic">${art(it.art)}</div><div><div class="gt">${esc(it.name)} ${esc(it.opt)}</div><div class="pr"><span class="d">${d.disc}%</span><span class="s">${won(u.sale)}</span></div><del>${won(it.price)}</del></div></div>
-    <dl><div><dt>수량</dt><dd>1개</dd></div><div><dt>남은 수량</dt><dd>${num(rem)}개</dd></div><div><dt>결제 금액</dt><dd class="big">${won(u.sale)}</dd></div></dl>
-    <p class="mark">교육용 동작입니다. 실제 결제는 일어나지 않고 타임딜 수량만 1개 차감됩니다.</p>`;
+    <dl><div><dt>수량</dt><dd>1개</dd></div><div><dt>남은 수량</dt><dd>${num(rem)}개</dd></div><div><dt>상품 금액</dt><dd class="big">${won(u.sale)}</dd></div></dl>
+    <p class="mark">구매는 장바구니에서 확정됩니다. 교육용 화면으로 실제 결제는 일어나지 않고 타임딜 수량만 차감됩니다.</p>`;
   $('sheet').hidden = false; requestAnimationFrame(() => $('sheet').classList.add('on')); $('sheet-ok').focus();
 }
 function closeSheet() { sheetId = null; $('sheet').classList.remove('on'); $('sheet').hidden = true; }
-function sig() { const now = clockNow(); return S.dom + S.view + editing + storeTab + JSON.stringify(pdp) + JSON.stringify(S.rules) + cur().log.length + cur().deals.map(d => d.id + status(d, now) + d.sold + d.qty + '/' + (d.notify || 0)).join('|') + (S.mine || []).join(); }
+function sig() { const now = clockNow(); return S.dom + S.view + editing + storeTab + JSON.stringify(pdp) + JSON.stringify(S.rules) + cur().log.length + cur().deals.map(d => d.id + status(d, now) + d.sold + d.qty + '/' + (d.notify || 0)).join('|') + (S.mine || []).join() + JSON.stringify(S.follow || {}) + JSON.stringify(S.cart || {}) + cartView + (S[S.dom].followers || 0); }
 function render(force) {
   const s = sig();
   if (!force && s === lastSig) return;
@@ -695,7 +766,7 @@ function start() {
   else if (['split','admin','store'].includes(h)) S.view = h;
   fillSkus(); resetTimes(); transitions(); render(true); tickText(); setHash();
 
-  $('dom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.dom = b.dataset.d; editing = null; pdp = null; save(); fillSkus(); render(true); });
+  $('dom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.dom = b.dataset.d; editing = null; pdp = null; cartView = false; save(); fillSkus(); render(true); });
   $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; save(); setHash(); render(true); });
   window.addEventListener('hashchange', () => { if (LOCK) return; const h = location.hash.slice(1); if (['split','admin','store'].includes(h)) { S.view = h; render(true); } });
   $('speed').addEventListener('change', e => { rebase(Number(e.target.value)); save(); });
@@ -742,6 +813,17 @@ function start() {
   $('store').addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { storeTab = t.dataset.tab; render(true); return; }
     const b = e.target.closest('[data-buy]'); if (b) { openSheet(b.dataset.buy); return; }
+    if (e.target.closest('[data-cart]')) { cartFrom = pdp; pdp = null; cartView = true; render(true); return; }
+    if (e.target.closest('[data-back-cart]')) { cartView = false; pdp = cartFrom; cartFrom = null; render(true); return; }
+    const rm = e.target.closest('[data-rm]'); if (rm) { S = load(); const c = cartList(); c.splice(c.indexOf(rm.dataset.rm), 1); save(); render(true); toast('장바구니에서 삭제했습니다'); return; }
+    if (e.target.closest('[data-checkout]')) {
+      S = load(); const now = clockNow(), c = cartList(), done = [], fail = [];
+      c.slice().forEach(id => { const d = cur().deals.find(x => x.id === id); if (!d) { c.splice(c.indexOf(id), 1); return; }
+        if (isOpen(status(d, now)) && d.sold < d.qty) { d.sold += 1; done.push(d); c.splice(c.indexOf(id), 1); } else fail.push(d); });
+      save(); transitions(); render(true);
+      toast(!done.length ? '품절 또는 종료되어 구매하지 못했습니다' : fail.length ? `${num(done.length)}개 구매 완료. ${num(fail.length)}개는 품절 또는 종료되어 장바구니에 남았습니다` : `${num(done.length)}개 구매 완료. 타임딜 수량이 차감되었습니다`, !done.length);
+      return; }
+    if (e.target.closest('[data-follow]')) { S = load(); S.follow ||= {}; const on = !S.follow[S.dom]; S.follow[S.dom] = on; S[S.dom].followers = Math.max(0, (S[S.dom].followers || 0) + (on ? 1 : -1)); save(); render(true); toast(on ? '다음 타임딜이 열리면 알려 드릴게요' : '다음 타임딜 알림을 껐습니다'); return; }
     const n = e.target.closest('[data-notify]');
     if (n) { S = load(); const d = cur().deals.find(x => x.id === n.dataset.notify); if (!d) return; const k = S.dom + d.id, m = mine(), on = m.includes(k);
       if (on) { m.splice(m.indexOf(k), 1); d.notify = Math.max(0, (d.notify || 0) - 1); } else { m.push(k); d.notify = (d.notify || 0) + 1; }
@@ -754,15 +836,16 @@ function start() {
   $('store').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-pdp-deal],[data-pdp-sku]')) { e.preventDefault(); e.target.click(); } });
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet' || e.target.closest('[data-close]')) closeSheet(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetId) closeSheet(); });
-  $('sheet-ok').addEventListener('click', () => {
+  const toCart = (go) => {
     const id = sheetId; closeSheet(); if (!id) return;
-    S = load();
-    const d = cur().deals.find(x => x.id === id), now = clockNow(), st = status(d, now);
-    if (!isOpen(st)) { toast(st === 'out' ? '방금 품절되었습니다. 다른 고객이 먼저 구매했어요' : '구매할 수 없는 상태입니다', true); render(true); return; }
-    d.sold += 1; save(); transitions(); render(true);
-    const rem = d.qty - d.sold;
-    toast(rem ? `구매 완료. 남은 수량 ${num(rem)}개` : '마지막 1개 구매 완료. 타임딜이 품절 종료되었습니다');
-  });
+    S = load(); const d = cur().deals.find(x => x.id === id), st = d && status(d, clockNow());
+    if (!d || !isOpen(st)) { toast(st === 'out' ? '방금 품절되었습니다. 다른 고객이 먼저 구매했어요' : '구매할 수 없는 상태입니다', true); render(true); return; }
+    const c = cartList(), had = c.includes(id); if (!had) c.push(id); save();
+    cartFrom = pdp; pdp = null; cartView = true; render(true); const top = $('store').getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top);
+    toast(had ? '이미 장바구니에 담긴 상품이에요' : go ? '장바구니에서 구매를 확정해 주세요' : '장바구니에 담았어요');
+  };
+  $('sheet-ok').addEventListener('click', () => toCart(true));
+  $('sheet-cart').addEventListener('click', () => toCart(false));
   $('reseed').addEventListener('click', () => { const n = clockNow(); S[S.dom] = seedDomain(S.dom, n); editing = null; save(); render(true); toast('예시 데이터로 초기화했습니다'); });
   window.addEventListener('storage', e => { if (e.key === KEY) { const v = S.view; S = load(); S.view = v; render(true); } });
   let k = 0;
