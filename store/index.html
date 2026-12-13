@@ -226,6 +226,7 @@ body{background:var(--soft2)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.phone .sh,.phone .hero,.phone .tabs,.phone .gs,.phone .foot{background:var(--bg)}.sheet{background:var(--bg)}}
 
 /* brand banner, product detail */
+.pic img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .phone .gc{cursor:pointer}
 .bn{position:relative;margin:10px 10px 0;aspect-ratio:16/10;overflow:hidden;border:1px solid var(--gl-b);background:color-mix(in srgb,var(--acc) 18%,var(--bg))}
 .bn img{width:100%;height:100%;object-fit:cover;display:block}
@@ -352,7 +353,7 @@ const P = {
     ['BP06-03','무드 글로우 틴트','03 브릭',18000,4140,-7,'tint'],
     ['BP07-150','마일드 클렌징 젤','150ml',16500,3800,900,'gel'],
     ['BP08-10','시카 시트 마스크','10매',22000,6600,1100,'mask']]},
-  fashion: { brand: '브릭앤로', color: '#8c4632', img: '', banner: '윈터 시즌오프 기획전', sub: '사이즈별 한정 수량, 놓치면 끝나는 타임딜', items: [
+  fashion: { brand: '브릭앤로', color: '#8c4632', img: 'img/brickro-banner.jpg', banner: '윈터 시즌오프 기획전', sub: '사이즈별 한정 수량, 놓치면 끝나는 타임딜', items: [
     ['FP01-M','에센셜 맨투맨 그레이','M',49000,14200,95,'sweat'],
     ['FP01-L','에센셜 맨투맨 그레이','L',49000,14200,420,'sweat'],
     ['FP02-S','울 블렌드 싱글 코트 차콜','S',239000,83650,186,'coat'],
@@ -520,7 +521,8 @@ function renderAdmin() {
   renderForm();
 }
 
-function art(k) { return `<svg viewBox="0 0 120 120" aria-hidden="true">${ART[k] || ''}</svg>`; }
+const PHOTO = new Set(['toner','cream','serum','tube','cushion','tint','gel','mask','sweat','coat','pad','knit','denim','fleece']);
+function art(k) { const svg = `<svg viewBox="0 0 120 120" aria-hidden="true">${ART[k] || ''}</svg>`; return PHOTO.has(k) ? `<img class="ph" src="${(document.documentElement.dataset.lock ? '../' : '')}img/p-${k}.jpg" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.f))" data-f='${svg}'>` : svg; }
 let storeTab = 'open', sheetId = null, pdp = null;
 const ASSET = () => document.documentElement.dataset.lock ? '../' : '';
 const ICO = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="검색"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>', cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="장바구니"><path d="M5 7h14l-1.5 11h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' };
