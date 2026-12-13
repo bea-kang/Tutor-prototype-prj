@@ -866,9 +866,11 @@ function start() {
   let nsShown = false;
   const closeNs = () => { $('nsheet').classList.remove('on'); $('nsheet').hidden = true; };
   const checkNs = () => {
-    if (nsShown || S.view === 'admin' || cartView || pdp || sheetId || following()) return;
     const el = document.querySelector('#store .promo-end'); if (!el) return;
-    if (el.getBoundingClientRect().bottom <= window.innerHeight + 2) {
+    const b = el.getBoundingClientRect().bottom;
+    if (nsShown && $('nsheet').hidden && b > window.innerHeight + 240) nsShown = false;
+    if (nsShown || S.view === 'admin' || cartView || pdp || sheetId || following()) return;
+    if (b <= window.innerHeight + 2) {
       nsShown = true; $('nsheet').style.setProperty('--acc', P[S.dom].color); $('nsheet').hidden = false; requestAnimationFrame(() => $('nsheet').classList.add('on'));
     }
   };
