@@ -509,6 +509,10 @@ function fresh() {
 /* 공유 데이터(기획전, 타임딜, 재고, 이력, 시계)와 개인 데이터(보는 화면, 장바구니, 알림 신청)를 나눠 저장한다.
    서버(/api/state)가 있으면 모든 접속자가 공유 데이터를 함께 쓰고, 없으면 이 브라우저에만 저장한다. */
 const KEY_ME = 'mw-timedeal-me-v1';
+/* 고객 화면 링크는 브랜드별로 연다: /store/?brand=lowendy, /store/?brand=brickro */
+const BRAND_Q = { lowendy: 'beauty', beauty: 'beauty', brickro: 'fashion', fashion: 'fashion' };
+const URLDOM = document.documentElement.dataset.lock === 'store' ? (BRAND_Q[(new URLSearchParams(location.search).get('brand') || '').toLowerCase()] || 'beauty') : '';
+const brandQ = dom => dom === 'fashion' ? 'brickro' : 'lowendy';
 const SHARED = ['v','rules','clock','traffic','beauty','fashion'], PERS = ['dom','view','mine','follow','cart'];
 const pick = (o, ks) => { const r = {}; ks.forEach(k => { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -519,10 +523,14 @@ function load() {
   let me = {}; try { me = JSON.parse(localStorage.getItem(KEY_ME)) || {}; } catch (e) {}
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.beauty && s.fashion) {
     if (SYNC.mode === 'shared' && typeof s._ver === 'number' && s._ver > SYNC.ver) SYNC.ver = s._ver;
-    delete s._ver; return migrate(Object.assign({ dom: 'beauty', view: 'split' }, pick(s, PERS), me, pick(s, SHARED))); } } catch (e) {}
-  return Object.assign(fresh(), me);
+    delete s._ver; const o = migrate(Object.assign({ dom: 'beauty', view: 'split' }, pick(s, PERS), me, pick(s, SHARED))); if (URLDOM) o.dom = URLDOM; return o; } } catch (e) {}
+  const o = Object.assign(fresh(), me); if (URLDOM) o.dom = URLDOM; return o;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(pick(S, SHARED), { _ver: SYNC.ver }))); localStorage.setItem(KEY_ME, JSON.stringify(pick(S, PERS))); } catch (e) {} }
+function save() { try {
+  localStorage.setItem(KEY, JSON.stringify(Object.assign(pick(S, SHARED), { _ver: SYNC.ver })));
+  const me = pick(S, PERS);
+  if (URLDOM || LOCK) { let old = {}; try { old = JSON.parse(localStorage.getItem(KEY_ME)) || {}; } catch (e) {} if (URLDOM) me.dom = old.dom || 'beauty'; if (LOCK) me.view = old.view || 'split'; }
+  localStorage.setItem(KEY_ME, JSON.stringify(me)); } catch (e) {} }
 function apiUrl() { return (document.documentElement.dataset.lock ? '../' : '') + 'api/state'; }
 function adopt(j, pers) { S = migrate(Object.assign({}, j.data, pers || pick(S, PERS))); SYNC.ver = j.ver; save(); }
 /* 변경은 commit(fn)으로만 한다. 공유 모드에서는 서버 버전이 같을 때만 저장되고, 그사이 다른 사람이 바꿨으면 최신 데이터에 fn을 다시 적용한다. */
@@ -800,6 +808,7 @@ function render(force) {
   $('admin').classList.toggle('hidden', S.view === 'store');
   $('store').classList.toggle('hidden', S.view === 'admin');
   $('traffic').setAttribute('aria-pressed', !!S.traffic);
+  if ($('golink')) { $('golink').href = '../store/?brand=' + brandQ(S.dom); $('golink').textContent = `${P[S.dom].brand} 고객 화면 새 창으로 열기`; }
   $('traffic').title = S.traffic && SYNC.mode === 'shared' && S.traffic !== ME ? '다른 운영자 화면에서 실행 중입니다. 누르면 멈춥니다' : '';
   $('speed').value = String(S.clock.speed);
   if (S.view !== 'store') renderAdmin();
@@ -862,7 +871,7 @@ function setHash() { if (LOCK) return; const h = S.view === 'admin' ? 'admin' : 
 function start() {
   S = load();
   const h = location.hash.slice(1);
-  if (LOCK) { S.view = LOCK; document.body.classList.add('lock-' + LOCK); $('views').innerHTML = LOCK === 'admin' ? '<a class="golink" href="../store/" target="_blank" rel="noopener">고객 화면 새 창으로 열기</a>' : ''; }
+  if (LOCK) { S.view = LOCK; document.body.classList.add('lock-' + LOCK); $('views').innerHTML = LOCK === 'admin' ? '<a class="golink" id="golink" href="../store/" target="_blank" rel="noopener">고객 화면 새 창으로 열기</a>' : ''; }
   else if (['split','admin','store'].includes(h)) S.view = h;
   fillSkus(); resetTimes(); transitions(); render(true); tickText(); setHash();
 
