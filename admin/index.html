@@ -296,8 +296,6 @@ body{background:var(--soft2)}
 .ci.off .pic,.ci.off .ci-b .pr{opacity:.5}
 .ci-x{border:0;background:none;padding:2px;color:var(--mut);cursor:pointer;display:flex}
 .ci-x svg{width:18px;height:18px}
-.cart-top .cdl{margin-bottom:8px}
-.cart-top .cd span{font-size:20px;min-width:44px}
 .sum{font-size:14px}.sum dd{text-align:right;font-variant-numeric:tabular-nums}
 .sum div{grid-template-columns:1fr auto}
 .sum .tot{padding-top:8px;border-top:1px solid var(--line);font-weight:800}
@@ -615,7 +613,6 @@ function cartHTML(dom, now, B) {
   const rows = cartList().map(id => { const d = cur().deals.find(x => x.id === id); if (!d) return null; const it = item(dom, d.sku); return it && { d, it, s: status(d, now), u: unit(it, d.disc) }; }).filter(Boolean);
   const ok = rows.filter(r => isOpen(r.s));
   const sumP = ok.reduce((a, r) => a + r.it.price, 0), sumS = ok.reduce((a, r) => a + r.u.sale, 0);
-  const firstEnd = ok.length ? Math.min(...ok.map(r => r.d.end)) : null;
   const line = ({ d, it, s, u }) => {
     const rem = Math.max(0, d.qty - d.sold);
     const st = isOpen(s) ? `<div class="ct"><span class="ct-t" data-cd="${d.end}" data-k="end">${cdText(d.end - now, 'end')}</span><span class="${s === 'low' ? 'lo' : ''}">${num(rem)}개 남음</span></div>`
@@ -627,8 +624,7 @@ function cartHTML(dom, now, B) {
   };
   const head = `<div class="sh"><button class="back" data-back-cart aria-label="뒤로">${ICO.back}</button><b>장바구니</b><div class="ic"></div></div>`;
   if (!rows.length) return head + `<section class="pd cart-empty"><b>장바구니가 비어 있어요</b><p>한정 수량 타임딜을 담아 보세요</p><button class="buy a" data-back-cart>타임딜 보러 가기</button></section>`;
-  return head + (firstEnd ? `<section class="pd cart-top"><div class="cdl">타임딜 가격은 종료 시각까지만 적용돼요. 가장 먼저 끝나는 상품까지</div><div class="cd" data-tiles="${firstEnd}">${tilesHTML(firstEnd - now)}</div></section>` : '')
-    + rows.map(line).join('')
+  return head + rows.map(line).join('')
     + `<section class="pd"><dl class="pd-info sum"><div><dt>상품 금액</dt><dd>${won(sumP)}</dd></div><div><dt>타임딜 할인</dt><dd>-${won(sumP - sumS)}</dd></div><div class="tot"><dt>결제 예정 금액</dt><dd>${won(sumS)}</dd></div></dl>
       <p class="mark">교육용 화면으로 실제 결제는 일어나지 않고 타임딜 수량만 차감됩니다.</p></section>
       <div class="pd-bar"><div><small>총 ${num(ok.length)}개</small><b>${won(sumS)}</b></div><button class="buy a" data-checkout ${ok.length ? '' : 'disabled'}>${ok.length ? `${num(ok.length)}개 구매하기` : '구매할 수 있는 상품이 없어요'}</button></div>`;
