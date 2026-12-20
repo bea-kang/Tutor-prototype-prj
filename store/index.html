@@ -988,7 +988,7 @@ function start() {
       S = load();
       commit(() => { const now = clockNow(), c = cartList(), done = [], fail = [];
         c.slice().forEach(id => { const d = cur().deals.find(x => x.id === id); if (!d) { c.splice(c.indexOf(id), 1); return; }
-          if (isOpen(status(d, now)) && d.sold < d.qty) { d.sold += 1; done.push(d); c.splice(c.indexOf(id), 1); } else fail.push(d); });
+          if (isOpen(status(d, now)) && d.sold < d.qty) { d.sold += 1; addLog(S.dom, d, `고객 구매 1개, 남은 수량 ${num(d.qty - d.sold)}개`); done.push(d); c.splice(c.indexOf(id), 1); } else fail.push(d); });
         transitionsCore(); return { done, fail };
       }).then(({ done, fail }) => { render(true);
       toast(!done.length ? '품절 또는 종료되어 구매하지 못했습니다' : fail.length ? `${num(done.length)}개 구매 완료. ${num(fail.length)}개는 품절 또는 종료되어 장바구니에 남았습니다` : `${num(done.length)}개 구매 완료. 타임딜 수량이 차감되었습니다`, !done.length); });
