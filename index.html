@@ -45,7 +45,7 @@ h3{font-size:14px;margin:0 0 10px}
 .card{border:1px solid var(--line);border-radius:0;padding:16px;background:var(--bg)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--soft);border-radius:0;padding:12px 14px}
 .kpi span{display:block;font-size:12px;color:var(--mut)}
@@ -75,7 +75,7 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weigh
 .btn.sm{padding:6px 10px;min-height:34px;font-size:12px;border-radius:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .err{color:var(--acc);font-size:13px;font-weight:600}
-.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .note{font-size:12px;color:var(--mut);margin:10px 0 0}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -321,6 +321,13 @@ body{background:var(--soft2)}
 .phone .pic,.phone .buy,.phone .tabs button,.bn-t,.sheet .pic,.sheet .btn{border-radius:6px}
 .phone .cd span,.phone .gc .bd,.phone .chip,.phone .tag{border-radius:4px}
 .phone .pbar,.phone .pbar i{border-radius:2px}
+/* 판매 의도, 기획전 목표 주의, 연관 구매 */
+.chk li.warn em{background:var(--accs);color:var(--acc)}
+.gmsg{font-size:12px;font-weight:700;color:var(--acc);margin:4px 0 2px;line-height:1.35}
+.pd-msg{font-size:13px;font-weight:700;color:var(--acc);margin:0 0 8px}
+.role{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;margin-left:4px;background:var(--soft2);color:var(--mut)}
+.ship{margin-top:10px;font-size:12px;font-weight:700;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc)}
+.ship.ok{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -364,6 +371,9 @@ body{background:var(--soft2)}
             <div class="w"><label for="f-sku">상품 (SKU)</label><select id="f-sku"></select><div class="skuinfo" id="skuinfo"></div></div>
             <div><label for="f-disc">할인율 (%)</label><input id="f-disc" type="number" inputmode="numeric" min="1" max="90" value="30"></div>
             <div><label for="f-qty">배정 수량 (개)</label><input id="f-qty" type="number" inputmode="numeric" min="1" value="100"></div>
+            <div><label for="f-pri">노출 순서 (1이 맨 앞)</label><input id="f-pri" type="number" inputmode="numeric" min="1" max="99" value="1"></div>
+            <div><label for="f-role">상품 역할</label><select id="f-role"><option value="유입">유입</option><option value="재고 소진">재고 소진</option><option value="객단가 상승">객단가 상승</option></select></div>
+            <div class="w"><label for="f-msg">핵심 메시지 (고객 화면 노출, 30자 이내, 선택)</label><input id="f-msg" type="text" maxlength="30" placeholder="고객에게 보여 줄 한 줄 메시지"></div>
             <div class="w"><label for="f-start">시작 일시</label><div class="ig"><input id="f-start" type="datetime-local"><button class="btn ghost" type="button" id="now-start">시작을 지금으로</button></div></div>
             <div class="w"><label for="f-end">종료 일시</label><input id="f-end" type="datetime-local"></div>
           </div>
@@ -376,10 +386,11 @@ body{background:var(--soft2)}
         <h2>운영 규칙</h2>
         <div class="rules">
           <div><label for="r-cap">할인 상한 (%)</label><input id="r-cap" type="number" inputmode="numeric" min="1" max="90"></div>
-          <div><label for="r-floor">공헌이익률 하한 (%)</label><input id="r-floor" type="number" inputmode="numeric" min="-50" max="90"></div>
+          <div><label for="r-floor">SKU 공헌이익률 하한 (%, MD 설정)</label><input id="r-floor" type="number" inputmode="numeric" min="-50" max="90"></div>
+          <div><label for="r-target">기획전 전체 목표 공헌이익률 (%)</label><input id="r-target" type="number" inputmode="numeric" min="-50" max="90"></div>
           <div><label for="r-low">품절 임박 기준 (잔여 %)</label><input id="r-low" type="number" inputmode="numeric" min="1" max="90"></div>
         </div>
-        <p class="note">등록할 때 시스템이 규칙을 자동 검사하며, 불가 항목이 하나라도 있으면 등록되지 않습니다. 공헌이익은 1개 주문 기준으로 판매가에서 원가, 결제수수료 3.3%, 브랜드 부담 배송비(판매가 30,000원 이상 시 3,000원)를 뺀 값입니다.</p>
+        <p class="note">등록할 때 시스템이 규칙을 자동 검사하며, 불가 항목이 하나라도 있으면 등록되지 않습니다. SKU 하한은 상품 역할에 따라 MD가 운영 규칙으로 정하는 값입니다. 기획전 전체 목표(회사 기준 12%)는 배정 수량이 모두 팔린다고 가정한 타임딜 예상치로 비교하며, 미달이면 등록은 되지만 주의로 표시합니다. 공헌이익은 04 비용조건 기준으로 판매가에서 원가, 결제수수료 3.3%, 배송비 가정(개당 뷰티 1,350원, 패션 2,743원), 브랜드 부담 반품비(02 판매 8주 반품률 × 6,000원)를 뺀 값입니다.</p>
         <h3 style="margin-top:18px">상태 이력</h3>
         <ul class="log" id="log"></ul>
       </div>
@@ -434,6 +445,18 @@ const P = {
     ['FP05-32','와이드 데님 팬츠','32',69000,22080,130,'denim'],
     ['FP06-F','플리스 집업 오트밀','FREE',79000,27650,-12,'fleece']]}
 };
+/* 04 비용조건 v2 배송비 가정: 개당 배송비 = 3,000원 × 기획전 3만 원 이상 주문 비율 ÷ 주문당 평균 구매 수량 */
+const SHIP = { beauty: Math.round(3000 * 0.72 / 1.6), fashion: Math.round(3000 * 0.96 / 1.05) };
+/* 02 판매 8주, 중복 행 제외, 브랜드 부담(사이즈, 불량) 반품 수량 ÷ 판매 수량 */
+const RR = { 'BP01-150':.0040,'BP01-300':.0042,'BP02-50':.0014,'BP03-30':.0014,'BP04-50':.0030,'BP05-17':.0046,'BP05-21':.0029,'BP05-23':.0020,'BP05-25':0,'BP06-01':0,'BP06-02':.0057,'BP06-03':0,'BP07-150':.0055,'BP08-10':.0017,
+  'FP01-M':.0209,'FP01-L':.0181,'FP02-S':.0256,'FP02-M':.0370,'FP02-L':.0152,'FP02-XL':.0278,'FP03-M':.1481,'FP03-L':.1266,'FP04-M':.0245,'FP04-L':.0138,'FP05-28':.0403,'FP05-30':.0305,'FP05-32':.0531,'FP06-F':.0396 };
+/* 01 상품마스터 기능성 인증 (W 미백, R 주름 개선) */
+const CERT = { 'BP03-30': 'W' };
+const EFF = [['미백','W'],['화이트닝','W'],['브라이트닝','W'],['톤 개선','W'],['잡티','W'],['주름','R'],['링클','R']];
+const CERTNAME = { W: '미백', R: '주름 개선' };
+/* 11 상품별고객특성: 함께 많이 구매한 상품 */
+const PAIR = { beauty: { 'BP01-150':['BP08-10'], 'BP01-300':['BP08-10'], 'BP02-50':['BP08-10'], 'BP08-10':['BP01-150','BP02-50'] },
+  fashion: { 'FP02-S':['FP04-M','FP04-L'], 'FP02-M':['FP04-M','FP04-L'], 'FP02-L':['FP04-L','FP04-M'], 'FP02-XL':['FP04-L','FP04-M'], 'FP04-M':['FP02-M'], 'FP04-L':['FP02-L'] } };
 const ART = {
   toner:'<rect x="40" y="34" width="40" height="70" rx="8" fill="currentColor" opacity=".16"/><rect x="48" y="18" width="24" height="18" rx="4" fill="currentColor" opacity=".55"/><rect x="47" y="58" width="26" height="22" rx="3" fill="currentColor" opacity=".28"/>',
   cream:'<rect x="26" y="56" width="68" height="44" rx="10" fill="currentColor" opacity=".16"/><rect x="24" y="44" width="72" height="16" rx="6" fill="currentColor" opacity=".5"/><rect x="40" y="70" width="40" height="14" rx="3" fill="currentColor" opacity=".28"/>',
@@ -468,12 +491,12 @@ const left = ms => { if (ms <= 0) return '0초'; const s = Math.floor(ms/1000), 
 
 let S = null, editing = null, lastSig = '';
 
-function item(dom, sku) { const r = P[dom].items.find(x => x[0] === sku); return r && { sku: r[0], name: r[1], opt: r[2], price: r[3], cost: r[4], stock: r[5], art: r[6] }; }
+function item(dom, sku) { const r = P[dom].items.find(x => x[0] === sku); return r && { dom, sku: r[0], name: r[1], opt: r[2], price: r[3], cost: r[4], stock: r[5], art: r[6], rr: RR[r[0]] || 0, cert: CERT[r[0]] || '' }; }
 function unit(it, disc) {
   const sale = Math.round(it.price * (1 - disc/100) / 100) * 100;
-  const fee = sale * 0.033, ship = sale >= 30000 ? 3000 : 0;
-  const cm = sale - it.cost - fee - ship;
-  return { sale, fee, ship, cm, rate: sale ? cm / sale * 100 : 0 };
+  const fee = sale * 0.033, ship = SHIP[it.dom] || 0, ret = it.rr * 6000;
+  const cm = sale - it.cost - fee - ship - ret;
+  return { sale, fee, ship, ret, cm, rate: sale ? cm / sale * 100 : 0 };
 }
 function clockNow() { return S.clock.base + (Date.now() - S.clock.anchor) * S.clock.speed; }
 function rebase(speed) { const n = clockNow(); S.clock.base = n; S.clock.anchor = Date.now(); if (speed) S.clock.speed = speed; }
@@ -483,10 +506,10 @@ function mkPromos(dom, now) { const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
   return PROMO_NAMES[dom].map(([id, name], i) => ({ id, name, start: t + i * 7 * DAYMS, end: t + (i + 1) * 7 * DAYMS - MIN })); }
 function seedDomain(dom, now) {
   const r = Math.floor(now / MIN) * MIN;
-  const mk = (id, sku, disc, qty, sold, start, end) => ({ id, sku, disc, qty, sold, start, end, stopped: false, last: '' });
+  const mk = (id, sku, disc, qty, sold, start, end, pri, role, msg) => ({ id, sku, disc, qty, sold, start, end, pri, role, msg, stopped: false, last: '' });
   const D = dom === 'beauty'
-    ? [mk('TD-101','BP01-150',20,60,60,r-5*HR,r-1*HR), mk('TD-102','BP07-150',30,120,46,r-40*MIN,r+140*MIN), mk('TD-103','BP08-10',25,80,0,r+50*MIN,r+230*MIN)]
-    : [mk('TD-101','FP05-32',25,30,30,r-5*HR,r-1*HR), mk('TD-102','FP05-28',30,40,17,r-40*MIN,r+140*MIN), mk('TD-103','FP01-L',20,60,0,r+50*MIN,r+230*MIN)];
+    ? [mk('TD-101','BP01-150',20,60,60,r-5*HR,r-1*HR,3,'유입','매일 쓰는 진정 토너'), mk('TD-102','BP07-150',30,120,46,r-40*MIN,r+140*MIN,1,'재고 소진','세안부터 순하게, 약산성 클렌저'), mk('TD-103','BP08-10',25,80,0,r+50*MIN,r+230*MIN,2,'객단가 상승','토너와 함께 쓰는 진정 마스크')]
+    : [mk('TD-101','FP05-32',25,30,30,r-5*HR,r-1*HR,3,'재고 소진','허리 밴딩 와이드 핏'), mk('TD-102','FP05-28',30,40,17,r-40*MIN,r+140*MIN,1,'재고 소진','28 사이즈 한정 수량'), mk('TD-103','FP01-L',20,60,0,r+50*MIN,r+230*MIN,2,'유입','기모 안감 데일리 맨투맨')];
   const log = [];
   const L = (t, d, msg, k) => log.push({ t, id: d.id, sku: d.sku, msg, k: k || '' });
   L(D[0].start - 30*MIN, D[0], `등록 완료 (할인 ${D[0].disc}%, ${D[0].qty}개)`);
@@ -503,7 +526,7 @@ function seedDomain(dom, now) {
 }
 function fresh() {
   const now = Date.now();
-  return { v: 1, dom: 'beauty', view: 'split', traffic: false, rules: { cap: 50, floor: 12, low: 20 }, clock: { base: now, anchor: now, speed: 1 },
+  return { v: 1, dom: 'beauty', view: 'split', traffic: false, rules: { cap: 50, floor: 0, target: 12, low: 20 }, clock: { base: now, anchor: now, speed: 1 },
     beauty: seedDomain('beauty', now), fashion: seedDomain('fashion', now) };
 }
 /* 공유 데이터(기획전, 타임딜, 재고, 이력, 시계)와 개인 데이터(보는 화면, 장바구니, 알림 신청)를 나눠 저장한다.
@@ -518,7 +541,7 @@ const pick = (o, ks) => { const r = {}; ks.forEach(k => { if (o && o[k] !== unde
 const clone = o => JSON.parse(JSON.stringify(o));
 const ME = Math.random().toString(36).slice(2, 10);
 const SYNC = { mode: 'local', ver: 0, pending: 0, chain: Promise.resolve(), fail: false };
-function migrate(s) { ['beauty','fashion'].forEach(dm => { if (!s[dm].promos) s[dm].promos = mkPromos(dm, s.clock ? s.clock.base : Date.now()); s[dm].deals.forEach(d => d.ev ||= s[dm].promos[0].id); }); return s; }
+function migrate(s) { if (s.rules && s.rules.target === undefined) { s.rules.target = 12; s.rules.floor = 0; } ['beauty','fashion'].forEach(dm => { if (!s[dm].promos) s[dm].promos = mkPromos(dm, s.clock ? s.clock.base : Date.now()); s[dm].deals.forEach(d => d.ev ||= s[dm].promos[0].id); }); return s; }
 function load() {
   let me = {}; try { me = JSON.parse(localStorage.getItem(KEY_ME)) || {}; } catch (e) {}
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.beauty && s.fashion) {
@@ -606,17 +629,26 @@ function checks(dom, f, now) {
   const ov = S[dom].deals.find(d => d.sku === f.sku && ['wait','live','low'].includes(status(d, now)) && f.start < d.end && f.end > d.start);
   const okDisc = f.disc > 0 && f.disc <= S.rules.cap, okRate = u.rate >= S.rules.floor, okCost = u.sale >= it.cost, okQty = f.qty > 0 && f.qty <= it.stock;
   out.push({ ok: okDisc, t: okDisc ? `할인율 ${f.disc}%, 상한 ${S.rules.cap}% 이내` : !(f.disc > 0) ? '할인율을 입력해 주세요' : `할인율 ${f.disc}%가 상한 ${S.rules.cap}%를 넘습니다` });
-  out.push({ ok: okRate, t: okRate ? `1개 주문 공헌이익률 ${u.rate.toFixed(1)}%, 하한 ${S.rules.floor}% 이상` : `1개 주문 공헌이익률이 ${u.rate.toFixed(1)}%로 하한 ${S.rules.floor}%보다 낮습니다. 할인율을 낮춰 주세요` });
+  out.push({ ok: okRate, t: okRate ? `SKU 공헌이익률 ${u.rate.toFixed(1)}%, MD 하한 ${S.rules.floor}% 이상` : `SKU 공헌이익률이 ${u.rate.toFixed(1)}%로 MD가 정한 하한 ${S.rules.floor}%보다 낮습니다. 할인율을 낮추거나 하한을 다시 정해 주세요` });
   out.push({ ok: okCost, t: okCost ? `할인가 ${won(u.sale)}, 원가 ${won(it.cost)} 이상` : `할인가 ${won(u.sale)}가 원가 ${won(it.cost)}보다 낮습니다` });
   out.push({ ok: okQty, t: okQty ? `배정 수량 ${num(f.qty)}개, 가용재고 ${num(it.stock)}개 이내` : it.stock <= 0 ? `가용재고가 ${num(it.stock)}개로 나와 있어 재고 데이터 확인이 필요합니다` : !(f.qty > 0) ? '배정 수량을 입력해 주세요' : `배정 수량 ${num(f.qty)}개가 가용재고 ${num(it.stock)}개를 넘습니다` });
   out.push({ ok: f.start >= now - MIN && f.end > f.start, t: !(f.end > f.start) ? '종료 일시가 시작 일시보다 늦어야 합니다' : f.start < now - MIN ? '시작 일시가 현재보다 이전입니다' : `기간 ${fmt(f.start)} ~ ${hm(f.end)}` });
   const pr = promoOf(dom, f.ev), inP = pr && f.start >= pr.start && f.end <= pr.end + MIN;
   out.push({ ok: !!inP, t: !pr ? '기획전을 선택해 주세요' : inP ? `기획전 ${pr.id} 기간(${md(pr.start)} ~ ${md(pr.end)}) 안` : `타임딜 기간이 기획전 ${pr.id} 기간(${md(pr.start)} ~ ${md(pr.end)})을 벗어납니다` });
+  const okPri = f.pri >= 1 && f.pri <= 99;
+  out.push({ ok: okPri, t: okPri ? `고객 화면 노출 ${f.pri}순위, 상품 역할 ${f.role}` : '노출 순서를 1~99 사이로 입력해 주세요' });
+  if (dom === 'beauty') { const w = f.msg ? EFF.find(([k, c]) => f.msg.includes(k) && !it.cert.includes(c)) : null;
+    out.push({ ok: !w, t: w ? `핵심 메시지의 '${w[0]}' 표현은 ${CERTNAME[w[1]]} 기능성 인증 상품에만 쓸 수 있습니다` : f.msg ? '핵심 메시지 효능 표현 기준 통과' : '핵심 메시지 미입력 (선택 항목)' }); }
+  if (f.qty > 0 && pr) { let ts = f.qty * u.sale, tc = f.qty * u.cm;
+    S[dom].deals.filter(d => (d.ev || '') === f.ev && !d.stopped).forEach(d => { const i2 = item(dom, d.sku); if (!i2) return; const u2 = unit(i2, d.disc), n = ['wait','live','low'].includes(status(d, now)) ? d.qty : d.sold; ts += n * u2.sale; tc += n * u2.cm; });
+    const tr = ts ? tc / ts * 100 : 0, low = tr < S.rules.target;
+    out.push({ ok: true, warn: low, t: low ? `${f.ev} 타임딜 예상 공헌이익률 ${tr.toFixed(1)}%로 기획전 목표 ${S.rules.target}%보다 낮습니다. 일반 상품 손익과 함께 확인해 주세요 (배정 수량 전량 판매 가정)` : `${f.ev} 타임딜 예상 공헌이익률 ${tr.toFixed(1)}%, 기획전 목표 ${S.rules.target}% 이상 (배정 수량 전량 판매 가정)` }); }
   out.push({ ok: !ov, t: ov ? `이 상품은 이미 ${fmt(ov.start)} ~ ${hm(ov.end)} 타임딜(${ov.id})이 잡혀 있어 시간이 겹칩니다. 기간을 바꾸거나 기존 타임딜을 중지해 주세요` : '같은 상품의 다른 타임딜과 시간 겹침 없음' });
   return out;
 }
 function formVal() {
-  return { ev: $('f-ev').value, sku: $('f-sku').value, disc: Number($('f-disc').value), qty: Math.floor(Number($('f-qty').value)), start: fromInput($('f-start').value), end: fromInput($('f-end').value) };
+  return { ev: $('f-ev').value, sku: $('f-sku').value, disc: Number($('f-disc').value), qty: Math.floor(Number($('f-qty').value)), start: fromInput($('f-start').value), end: fromInput($('f-end').value),
+    pri: Math.floor(Number($('f-pri').value)), role: $('f-role').value, msg: $('f-msg').value.trim() };
 }
 const $ = id => document.getElementById(id);
 
@@ -625,10 +657,10 @@ function renderForm() {
   const dom = S.dom, f = formVal(), it = item(dom, f.sku), now = clockNow();
   if (it) {
     const u = unit(it, f.disc || 0);
-    $('skuinfo').textContent = `정상가 ${won(it.price)} · 원가 ${won(it.cost)} · 가용재고 ${num(it.stock)}개`.replace(/ · /g, ', ');
+    $('skuinfo').textContent = `정상가 ${won(it.price)}, 원가 ${won(it.cost)}, 가용재고 ${num(it.stock)}개, 브랜드 부담 반품률 ${(it.rr * 100).toFixed(1)}%` + (dom === 'beauty' ? `, 기능성 인증 ${it.cert ? it.cert.split('').map(c => CERTNAME[c]).join(', ') : '없음'}` : '');
     $('unit').innerHTML = [['할인가', won(u.sale)], ['1개당 공헌이익', won(u.cm)], ['공헌이익률', u.rate.toFixed(1) + '%']].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   }
-  $('chk').innerHTML = checks(dom, f, now).map(c => `<li class="${c.ok ? 'ok' : 'ng'}"><em>${c.ok ? '통과' : '불가'}</em><span>${esc(c.t)}</span></li>`).join('');
+  $('chk').innerHTML = checks(dom, f, now).map(c => `<li class="${c.ok ? (c.warn ? 'warn' : 'ok') : 'ng'}"><em>${c.ok ? (c.warn ? '주의' : '통과') : '불가'}</em><span>${esc(c.t)}</span></li>`).join('');
 }
 function fillEv() {
   const sel = $('f-ev'), keep = sel.value, now = clockNow();
@@ -649,9 +681,10 @@ function resetTimes() {
 
 function renderAdmin() {
   const dom = S.dom, now = clockNow(), C = cur();
-  let q = 0, net = 0, cm = 0, open = 0;
-  C.deals.forEach(d => { const it = item(dom, d.sku), u = unit(it, d.disc); q += d.sold; net += d.sold * u.sale; cm += d.sold * u.cm; if (isOpen(status(d, now))) open++; });
-  $('kpis').innerHTML = [['진행 중인 타임딜', open + '건', 1, `다음 타임딜 알림 신청 ${num(C.followers || 0)}명`], ['판매 수량', num(q) + '개'], ['실판매금액', won(net)], ['공헌이익률', net ? (cm / net * 100).toFixed(1) + '%' : '-']]
+  let q = 0, net = 0, cm = 0, open = 0, qa = 0; const skus = new Set();
+  C.deals.forEach(d => { const it = item(dom, d.sku), u = unit(it, d.disc); q += d.sold; net += d.sold * u.sale; cm += d.sold * u.cm; qa += d.stopped ? d.sold : d.qty; skus.add(d.sku); if (isOpen(status(d, now))) open++; });
+  const stk = [...skus].reduce((a, k) => a + Math.max(0, item(dom, k).stock), 0), cr = net ? cm / net * 100 : null;
+  $('kpis').innerHTML = [['진행 중인 타임딜', open + '건', 1, `다음 타임딜 알림 신청 ${num(C.followers || 0)}명`], ['판매 수량', num(q) + '개'], ['배정 대비 판매율', qa ? (q / qa * 100).toFixed(1) + '%' : '-', 0, `배정 ${num(qa)}개 중`], ['재고 소진율', stk ? (q / stk * 100).toFixed(1) + '%' : '-', 0, `타임딜 SKU 가용재고 ${num(stk)}개 기준`], ['실판매금액', won(net)], ['공헌이익률', cr === null ? '-' : cr.toFixed(1) + '%', 0, cr === null ? `기획전 목표 ${S.rules.target}%` : `기획전 목표 ${S.rules.target}% ${cr >= S.rules.target ? '이상' : '미달'}`]]
     .map(([a, b, x, sub]) => `<div class="kpi${x ? ' a' : ''}"><span>${a}</span><b>${b}</b>${sub ? `<small class="mark">${sub}</small>` : ''}</div>`).join('');
   const order = { live: 0, low: 0, wait: 1, out: 2, end: 2, stop: 2 };
   const ds = [...C.deals].sort((a, b) => order[status(a, now)] - order[status(b, now)] || b.start - a.start);
@@ -661,7 +694,7 @@ function renderAdmin() {
     const act = editing === d.id
       ? `<div class="edit"><input id="q-${d.id}" type="number" inputmode="numeric" min="${d.sold}" value="${d.qty}" aria-label="새 배정 수량"><button class="btn sm" data-save="${d.id}">저장</button><button class="btn ghost sm" data-cancel="1">취소</button></div>`
       : (['wait','live','low'].includes(s) ? `<div class="edit"><button class="btn ghost sm" data-edit="${d.id}">수량 변경</button><button class="btn ghost sm" data-stop="${d.id}">중지</button></div>` : '');
-    return `<tr><td><b>${esc(it.name)} ${esc(it.opt)}</b><div class="mark">${esc(d.ev || '')}, ${esc(d.id)}, ${esc(d.sku)}, 할인 ${d.disc}%</div></td>
+    return `<tr><td><b>${esc(it.name)} ${esc(it.opt)}</b><div class="mark">${esc(d.ev || '')}, ${esc(d.id)}, ${esc(d.sku)}, 할인 ${d.disc}%${d.pri ? `, 노출 ${d.pri}순위` : ''}${d.role ? `<span class="role">${esc(d.role)}</span>` : ''}</div>${d.msg ? `<div class="mark">"${esc(d.msg)}"</div>` : ''}</td>
       <td><span class="st ${s}">${SL[s]}</span>${d.notify ? `<div class="mark">알림 신청 ${num(d.notify)}명</div>` : ''}</td>
       <td class="n">${won(u.sale)}</td>
       <td class="n">${num(d.sold)} / ${num(d.qty)}<div class="pbar${s === 'low' || s === 'out' ? ' a' : ''}"><i style="width:${pct}%"></i></div></td>
@@ -672,7 +705,7 @@ function renderAdmin() {
     const it = l.sku ? item(dom, l.sku) : null;
     return `<li class="${l.k}"><time>${hm(l.t)}</time><div><span>${esc(l.msg)}</span><small>${esc(l.id)}${it ? ', ' + esc(it.name + ' ' + it.opt) : ''}, ${fmt(l.t)}</small></div></li>`;
   }).join('') : '<li class="empty">이력이 없습니다.</li>';
-  $('r-cap').value = S.rules.cap; $('r-floor').value = S.rules.floor; $('r-low').value = S.rules.low;
+  $('r-cap').value = S.rules.cap; $('r-floor').value = S.rules.floor; $('r-target').value = S.rules.target; $('r-low').value = S.rules.low;
   renderForm();
 }
 
@@ -701,10 +734,23 @@ function cartHTML(dom, now, B) {
   };
   const head = `<div class="sh"><button class="back" data-back-cart aria-label="뒤로">${ICO.back}</button><b>장바구니</b><div class="ic"></div></div>`;
   if (!rows.length) return head + `<section class="pd cart-empty"><b>장바구니가 비어 있어요</b><p>한정 수량 타임딜을 담아 보세요</p><button class="buy a" data-back-cart>타임딜 보러 가기</button></section>`;
+  const shipFee = ok.length && sumS < 30000 ? 3000 : 0;
+  const inCart = new Set(rows.map(r => r.d.sku)), PR = livePromo(dom, now);
+  const recSkus = [...new Set(rows.flatMap(r => (PAIR[dom] || {})[r.d.sku] || []))].filter(k => !inCart.has(k));
+  const openDeals = cur().deals.filter(d => (d.ev || PR.id) === PR.id && isOpen(status(d, now)) && !inCart.has(d.sku));
+  const recs = recSkus.map(k => ({ k, d: openDeals.find(d => d.sku === k) }));
+  if (shipFee) openDeals.filter(d => !recSkus.includes(d.sku)).forEach(d => recs.push({ k: d.sku, d }));
+  if (shipFee) { const need = 30000 - sumS, dealSkus = new Set(cur().deals.map(d => d.sku)), seen = new Set();
+    B.items.filter(r => r[5] > 0 && !inCart.has(r[0]) && !dealSkus.has(r[0]) && r[3] >= need && !seen.has(r[1]) && seen.add(r[1])).sort((a, b) => a[3] - b[3]).forEach(r => recs.push({ k: r[0] })); }
+  const recHTML = recs.slice(0, 2).map(({ k, d }) => { const it = item(dom, k); if (!it) return ''; const u = d && unit(it, d.disc);
+    return `<div class="gc" ${d ? `data-pdp-deal="${d.id}"` : `data-pdp-sku="${k}"`} tabindex="0" role="link" aria-label="${esc(it.name)} 상세 보기"><div class="pic">${art(it.art)}${d ? '<span class="bd a">타임딜</span>' : ''}</div><div class="gt">${esc(it.name)} ${esc(it.opt)}</div>
+      <div class="pr">${d ? `<span class="d">${d.disc}%</span><span class="s">${won(u.sale)}</span>` : `<span class="s">${won(it.price)}</span>`}</div></div>`; }).join('');
   return head + rows.map(line).join('')
-    + `<section class="pd"><dl class="pd-info sum"><div><dt>상품 금액</dt><dd>${won(sumP)}</dd></div><div><dt>타임딜 할인</dt><dd>-${won(sumP - sumS)}</dd></div><div class="tot"><dt>결제 예정 금액</dt><dd>${won(sumS)}</dd></div></dl>
+    + `<section class="pd"><dl class="pd-info sum"><div><dt>상품 금액</dt><dd>${won(sumP)}</dd></div><div><dt>타임딜 할인</dt><dd>-${won(sumP - sumS)}</dd></div><div><dt>배송비</dt><dd>${shipFee ? won(shipFee) : '무료'}</dd></div><div class="tot"><dt>결제 예정 금액</dt><dd>${won(sumS + shipFee)}</dd></div></dl>
+      ${ok.length ? `<div class="ship${shipFee ? '' : ' ok'}">${shipFee ? `${won(30000 - sumS)} 더 담으면 무료배송` : '무료배송 조건을 채웠어요'}</div>` : ''}
       <p class="mark">교육용 화면으로 실제 결제는 일어나지 않고 타임딜 수량만 차감됩니다.</p></section>
-      <div class="pd-bar"><div><small>총 ${num(ok.length)}개</small><b>${won(sumS)}</b></div><button class="buy a" data-checkout ${ok.length ? '' : 'disabled'}>${ok.length ? `${num(ok.length)}개 구매하기` : '구매할 수 있는 상품이 없어요'}</button></div>`;
+      ${recHTML ? `<section class="gs"><h2>${recSkus.length ? '함께 많이 구매한 상품' : '함께 담으면 무료배송'}</h2><div class="gg">${recHTML}</div></section>` : ''}
+      <div class="pd-bar"><div><small>총 ${num(ok.length)}개</small><b>${won(sumS + shipFee)}</b></div><button class="buy a" data-checkout ${ok.length ? '' : 'disabled'}>${ok.length ? `${num(ok.length)}개 구매하기` : '구매할 수 있는 상품이 없어요'}</button></div>`;
 }
 const mine = () => (S.mine ||= []);
 const notifyBtn = d => mine().includes(S.dom + d.id) ? `<button class="buy on" data-notify="${d.id}" aria-pressed="true">알림 신청 완료</button>` : `<button class="buy ntf" data-notify="${d.id}" aria-pressed="false">오픈 알림 받기</button>`;
@@ -723,7 +769,7 @@ function renderStore() {
   ready[dom] = true;
   if (opened.length) setTimeout(() => toast(`알림 신청한 타임딜이 오픈했어요. ${opened[0].name} ${opened[0].opt}`), 0);
   else if (fresh.length) setTimeout(() => toast(`새 타임딜이 ${fresh[0][1] === 'wait' ? '오픈 예정으로 ' : ''}등록됐어요. ${fresh[0][0].name} ${fresh[0][0].opt}`), S.view === 'split' ? 2600 : 0);
-  const open = withS.filter(x => isOpen(x.s)).sort((a, b) => a.d.end - b.d.end);
+  const open = withS.filter(x => isOpen(x.s)).sort((a, b) => (a.d.pri || 99) - (b.d.pri || 99) || a.d.end - b.d.end);
   const wait = withS.filter(x => x.s === 'wait').sort((a, b) => a.d.start - b.d.start);
   const done = withS.filter(x => ['out','end','stop'].includes(x.s)).sort((a, b) => b.d.end - a.d.end).slice(0, 6);
   const nextEnd = open.length ? Math.min(...open.map(x => x.d.end)) : null;
@@ -738,7 +784,7 @@ function renderStore() {
       : `<div class="gm"><span>${s === 'out' ? '준비 수량 모두 판매' : '타임딜 종료'}</span></div>`;
     const btn = isOpen(s) ? `<button class="buy a" data-buy="${d.id}">구매하기</button>` : s === 'wait' ? notifyBtn(d) : `<button class="buy" disabled>${s === 'out' ? '품절' : '종료'}</button>`;
     return `<article class="gc${isOpen(s) || s === 'wait' ? '' : ' dim'}" data-pdp-deal="${d.id}" tabindex="0" role="link" aria-label="${esc(it.name)} ${esc(it.opt)} 상세 보기"><div class="pic">${art(it.art)}${ov}${badge}</div>
-      <div class="gt">${esc(it.name)} ${esc(it.opt)}</div>
+      <div class="gt">${esc(it.name)} ${esc(it.opt)}</div>${d.msg ? `<div class="gmsg">${esc(d.msg)}</div>` : ''}
       <div class="pr"><span class="d">${d.disc}%</span><span class="s">${won(u.sale)}</span></div><del>${won(it.price)}</del>${meta}${btn}</article>`;
   };
   const dealSkus = new Set(withS.filter(x => isOpen(x.s) || x.s === 'wait').map(x => x.d.sku));
@@ -781,7 +827,7 @@ function pdpHTML(dom, now, B) {
     : isOpen(s) ? `<button class="buy a" data-buy="${d.id}">구매하기</button>` : s === 'wait' ? notifyBtn(d) : `<button class="buy" disabled>${s === 'out' ? '품절' : '종료'}</button>`;
   return `<div class="sh"><button class="back" data-back aria-label="목록으로">${ICO.back}</button><b>${esc(B.brand)}</b><div class="ic">${cartBtn()}</div></div>
     <div class="pic pd-pic">${art(it.art)}${ov}</div>
-    <section class="pd"><div class="pd-brand">${esc(B.brand)}</div><h1 class="pd-name">${esc(it.name)} ${esc(it.opt)}</h1>${price}</section>
+    <section class="pd"><div class="pd-brand">${esc(B.brand)}</div><h1 class="pd-name">${esc(it.name)} ${esc(it.opt)}</h1>${d && d.msg ? `<p class="pd-msg">${esc(d.msg)}</p>` : ''}${price}</section>
     ${deal}
     <section class="pd"><h3>상품 정보</h3><dl class="pd-info"><div><dt>옵션</dt><dd>${esc(it.opt)}</dd></div><div><dt>배송</dt><dd>${ship}</dd></div><div><dt>상품 코드</dt><dd>${esc(it.sku)}</dd></div></dl></section>
     <section class="pd"><h3>구매 안내</h3><ul class="pd-note"><li>타임딜 가격은 한정 수량이 모두 판매되거나 종료 일시가 되면 자동으로 종료됩니다.</li><li>한 번에 1개씩 구매할 수 있습니다.</li><li>교육용 화면으로 실제 결제는 일어나지 않습니다.</li></ul></section>
@@ -797,7 +843,7 @@ function openSheet(id) {
   $('sheet').hidden = false; requestAnimationFrame(() => $('sheet').classList.add('on')); $('sheet-ok').focus();
 }
 function closeSheet() { sheetId = null; $('sheet').classList.remove('on'); $('sheet').hidden = true; }
-function sig() { const now = clockNow(); return S.dom + S.view + editing + storeTab + JSON.stringify(pdp) + JSON.stringify(S.rules) + cur().log.length + cur().deals.map(d => d.id + status(d, now) + d.sold + d.qty + '/' + (d.notify || 0)).join('|') + (S.mine || []).join() + JSON.stringify(S.follow || {}) + JSON.stringify(S.cart || {}) + cartView + (S[S.dom].followers || 0); }
+function sig() { const now = clockNow(); return S.dom + S.view + editing + storeTab + JSON.stringify(pdp) + JSON.stringify(S.rules) + cur().log.length + cur().deals.map(d => d.id + status(d, now) + d.sold + d.qty + '/' + (d.notify || 0) + '/' + (d.pri || '') + (d.msg || '')).join('|') + (S.mine || []).join() + JSON.stringify(S.follow || {}) + JSON.stringify(S.cart || {}) + cartView + (S[S.dom].followers || 0); }
 function render(force) {
   const s = sig();
   if (!force && s === lastSig) return;
@@ -883,7 +929,7 @@ function start() {
   $('jump').addEventListener('click', () => { commit(() => { rebase(); S.clock.base += 30*MIN; transitionsCore(); }).then(() => { render(); tickText(); toast('시뮬레이션 시각을 30분 앞으로 옮겼습니다'); }); });
   $('reset-clock').addEventListener('click', () => { commit(() => { S.clock = { base: Date.now(), anchor: Date.now(), speed: 1 }; transitionsCore(true); }).then(() => { render(true); tickText(); }); });
   $('traffic').addEventListener('click', () => { commit(() => { S.traffic = S.traffic ? false : ME; return !!S.traffic; }).then(on => { render(true); toast(on ? '가상 고객 구매를 시작합니다. 시계를 빠르게 하면 소진이 빨라집니다' : '가상 고객 구매를 멈췄습니다'); }); });
-  ['f-ev','f-sku','f-disc','f-qty','f-start','f-end'].forEach(id => $(id).addEventListener('input', () => { $('ferr').textContent = ''; renderForm(); }));
+  ['f-ev','f-sku','f-disc','f-qty','f-start','f-end','f-pri','f-role','f-msg'].forEach(id => $(id).addEventListener('input', () => { $('ferr').textContent = ''; renderForm(); }));
   $('now-start').addEventListener('click', () => { const s = fromInput($('f-start').value), e = fromInput($('f-end').value); const n = Math.ceil(clockNow() / MIN) * MIN; const dur = e > s ? e - s : 3*HR; $('f-start').value = toInput(n); $('f-end').value = toInput(n + dur); renderForm(); });
   $('form').addEventListener('submit', e => {
     e.preventDefault();
@@ -897,9 +943,10 @@ function start() {
     commit(() => {
       const C = S[dom], again = checks(dom, f, clockNow()).filter(c => !c.ok);
       if (again.length) { addLog(dom, { id: '등록 거절', sku: f.sku }, '등록 거절: ' + again.map(b => b.t).join(', '), 'r'); return { bad: again }; }
-      const d = { id: 'TD-' + (C.seq++), ev: f.ev, sku: f.sku, disc: f.disc, qty: f.qty, sold: 0, start: f.start, end: f.end, stopped: false, last: 'wait' };
+      const d = { id: 'TD-' + (C.seq++), ev: f.ev, sku: f.sku, disc: f.disc, qty: f.qty, sold: 0, start: f.start, end: f.end, pri: f.pri, role: f.role, msg: f.msg, stopped: false, last: 'wait' };
       C.deals.push(d);
-      addLog(dom, d, `등록 완료 (${d.ev}, 할인 ${d.disc}%, ${num(d.qty)}개)`);
+      const warn = checks(dom, f, clockNow()).find(c => c.warn);
+      addLog(dom, d, `등록 완료 (${d.ev}, 할인 ${d.disc}%, ${num(d.qty)}개, 노출 ${d.pri}순위, ${d.role})${warn ? ', 주의: 기획전 목표 공헌이익률 미달' : ''}`, warn ? 'r' : '');
       transitionsCore();
       return { d };
     }).then(r => {
@@ -908,10 +955,10 @@ function start() {
       const d = r.d; toast(`${d.id} 등록 완료. ${d.ev} ${promoOf(dom, d.ev).name} 페이지에 ${status(d, clockNow()) === 'wait' ? fmt(d.start) + ' 오픈' : '바로 노출됩니다'}`);
     });
   });
-  ['r-cap','r-floor','r-low'].forEach(id => $(id).addEventListener('change', () => {
-    const v = { cap: Number($('r-cap').value), floor: Number($('r-floor').value), low: Number($('r-low').value) };
-    if (!(v.cap > 0 && v.cap <= 90 && v.low > 0 && v.low < 100 && v.floor > -50 && v.floor < 90)) { toast('규칙 값을 확인해 주세요', true); render(true); return; }
-    const dom = S.dom; commit(() => { S.rules = v; addLog(dom, null, `운영 규칙 변경: 할인 상한 ${v.cap}%, 공헌이익률 하한 ${v.floor}%, 품절 임박 ${v.low}%`); transitionsCore(true); }).then(() => render(true));
+  ['r-cap','r-floor','r-target','r-low'].forEach(id => $(id).addEventListener('change', () => {
+    const v = { cap: Number($('r-cap').value), floor: Number($('r-floor').value), target: Number($('r-target').value), low: Number($('r-low').value) };
+    if (!(v.cap > 0 && v.cap <= 90 && v.low > 0 && v.low < 100 && v.floor > -50 && v.floor < 90 && v.target > -50 && v.target < 90)) { toast('규칙 값을 확인해 주세요', true); render(true); return; }
+    const dom = S.dom; commit(() => { S.rules = v; addLog(dom, null, `운영 규칙 변경: 할인 상한 ${v.cap}%, SKU 공헌이익률 하한 ${v.floor}%, 기획전 목표 ${v.target}%, 품절 임박 ${v.low}%`); transitionsCore(true); }).then(() => render(true));
   }));
   $('rows').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -954,7 +1001,7 @@ function start() {
         return { on, start: d.start }; }).then(r => { render(true); if (r) toast(r.on ? '오픈 알림 신청을 취소했습니다' : `${fmt(r.start)} 오픈하면 알려 드릴게요`); }); return; }
     if (e.target.closest('[data-back]')) { pdp = null; render(true); return; }
     const g = e.target.closest('[data-pdp-deal],[data-pdp-sku]'); if (!g) return;
-    pdp = g.dataset.pdpDeal ? { deal: g.dataset.pdpDeal } : { sku: g.dataset.pdpSku }; render(true);
+    pdp = g.dataset.pdpDeal ? { deal: g.dataset.pdpDeal } : { sku: g.dataset.pdpSku }; cartView = false; render(true);
     const top = $('store').getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top);
   });
   $('store').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-pdp-deal],[data-pdp-sku]')) { e.preventDefault(); e.target.click(); } });
